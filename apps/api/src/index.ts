@@ -2,29 +2,62 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { serve } from "@hono/node-server";
 import { RPCHandler } from "@orpc/server/fetch";
-import { listarColaboradores, criarColaborador, atualizarStatus, obterColaborador, atualizarColaborador, excluirColaborador } from "./routers/colaborador";
+import {
+  listarColaboradores,
+  criarColaborador,
+  obterColaborador,
+  atualizarColaborador,
+  excluirColaborador,
+  afastarColaborador,
+  retornarColaborador,
+  mudarCargo,
+  transferirColaborador,
+  demitirColaborador,
+} from "./routers/colaborador";
+import {
+  listarMovimentacoes,
+  listarTodasMovimentacoes,
+} from "./routers/movimentacao";
+import { criarRouterCatalogo } from "./routers/catalogo";
+import { cargos, setores, unidades } from "./db/schema";
 
 const app = new Hono();
+
+app.use(
+  "*",
+  cors({
+    origin:
+      "https://sturdy-space-parakeet-9g9455x9v4jhpxg9-5173.app.github.dev",
+    allowMethods: ["POST", "GET", "OPTIONS"],
+    allowHeaders: ["Content-Type"],
+  })
+);
+
+const cargoRouter = criarRouterCatalogo(cargos);
+const setorRouter = criarRouterCatalogo(setores);
+const unidadeRouter = criarRouterCatalogo(unidades);
 
 const router = {
   colaborador: {
     listar: listarColaboradores,
     criar: criarColaborador,
-    atualizarStatus,
     obter: obterColaborador,
     atualizar: atualizarColaborador,
     excluir: excluirColaborador,
+    afastar: afastarColaborador,
+    retornar: retornarColaborador,
+    mudarCargo: mudarCargo,
+    transferir: transferirColaborador,
+    demitir: demitirColaborador,
   },
+  movimentacao: {
+    listarPorColaborador: listarMovimentacoes,
+    listarTodas: listarTodasMovimentacoes,
+  },
+  cargo: cargoRouter,
+  setor: setorRouter,
+  unidade: unidadeRouter,
 };
-
-app.use(
-  "/rpc/*",
-  cors({
-    origin: "https://sturdy-space-parakeet-9g9455x9v4jhpxg9-5173.app.github.dev",
-    allowMethods: ["POST", "GET", "OPTIONS"],
-    allowHeaders: ["Content-Type"],
-  }),
-);
 
 const rpcHandler = new RPCHandler(router);
 

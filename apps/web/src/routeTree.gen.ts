@@ -10,43 +10,97 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ColaboradoresRouteImport } from './routes/colaboradores'
+import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
+import { Route as ColaboradoresIndexRouteImport } from './routes/colaboradores.index'
 import { Route as ColaboradoresIdRouteImport } from './routes/colaboradores.$id'
+import { Route as ColaboradoresNovoRouteImport } from './routes/colaboradores.novo'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ColaboradoresIdRoute = ColaboradoresIdRouteImport.update({
-  id: '/colaboradores/$id',
-  path: '/colaboradores/$id',
+const ColaboradoresRoute = ColaboradoresRouteImport.update({
+  id: '/colaboradores',
+  path: '/colaboradores',
   getParentRoute: () => rootRouteImport,
+} as any)
+const ConfiguracoesRoute = ConfiguracoesRouteImport.update({
+  id: '/configuracoes',
+  path: '/configuracoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ColaboradoresIndexRoute = ColaboradoresIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => ColaboradoresRoute,
+} as any)
+const ColaboradoresIdRoute = ColaboradoresIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ColaboradoresRoute,
+} as any)
+const ColaboradoresNovoRoute = ColaboradoresNovoRouteImport.update({
+  id: '/novo',
+  path: '/novo',
+  getParentRoute: () => ColaboradoresRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/colaboradores': typeof ColaboradoresRouteWithChildren
+  '/configuracoes': typeof ConfiguracoesRoute
   '/colaboradores/$id': typeof ColaboradoresIdRoute
+  '/colaboradores/novo': typeof ColaboradoresNovoRoute
+  '/colaboradores/': typeof ColaboradoresIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/configuracoes': typeof ConfiguracoesRoute
   '/colaboradores/$id': typeof ColaboradoresIdRoute
+  '/colaboradores/novo': typeof ColaboradoresNovoRoute
+  '/colaboradores': typeof ColaboradoresIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/colaboradores': typeof ColaboradoresRouteWithChildren
+  '/configuracoes': typeof ConfiguracoesRoute
   '/colaboradores/$id': typeof ColaboradoresIdRoute
+  '/colaboradores/novo': typeof ColaboradoresNovoRoute
+  '/colaboradores/': typeof ColaboradoresIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/colaboradores/$id'
+  fullPaths:
+    | '/'
+    | '/colaboradores'
+    | '/configuracoes'
+    | '/colaboradores/$id'
+    | '/colaboradores/novo'
+    | '/colaboradores/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/colaboradores/$id'
-  id: '__root__' | '/' | '/colaboradores/$id'
+  to:
+    | '/'
+    | '/configuracoes'
+    | '/colaboradores/$id'
+    | '/colaboradores/novo'
+    | '/colaboradores'
+  id:
+    | '__root__'
+    | '/'
+    | '/colaboradores'
+    | '/configuracoes'
+    | '/colaboradores/$id'
+    | '/colaboradores/novo'
+    | '/colaboradores/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  ColaboradoresIdRoute: typeof ColaboradoresIdRoute
+  ColaboradoresRoute: typeof ColaboradoresRouteWithChildren
+  ConfiguracoesRoute: typeof ConfiguracoesRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -58,19 +112,64 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/colaboradores': {
+      id: '/colaboradores'
+      path: '/colaboradores'
+      fullPath: '/colaboradores'
+      preLoaderRoute: typeof ColaboradoresRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/configuracoes': {
+      id: '/configuracoes'
+      path: '/configuracoes'
+      fullPath: '/configuracoes'
+      preLoaderRoute: typeof ConfiguracoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/colaboradores/': {
+      id: '/colaboradores/'
+      path: '/'
+      fullPath: '/colaboradores/'
+      preLoaderRoute: typeof ColaboradoresIndexRouteImport
+      parentRoute: typeof ColaboradoresRoute
+    }
     '/colaboradores/$id': {
       id: '/colaboradores/$id'
-      path: '/colaboradores/$id'
+      path: '/$id'
       fullPath: '/colaboradores/$id'
       preLoaderRoute: typeof ColaboradoresIdRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof ColaboradoresRoute
+    }
+    '/colaboradores/novo': {
+      id: '/colaboradores/novo'
+      path: '/novo'
+      fullPath: '/colaboradores/novo'
+      preLoaderRoute: typeof ColaboradoresNovoRouteImport
+      parentRoute: typeof ColaboradoresRoute
     }
   }
 }
 
+interface ColaboradoresRouteChildren {
+  ColaboradoresIdRoute: typeof ColaboradoresIdRoute
+  ColaboradoresNovoRoute: typeof ColaboradoresNovoRoute
+  ColaboradoresIndexRoute: typeof ColaboradoresIndexRoute
+}
+
+const ColaboradoresRouteChildren: ColaboradoresRouteChildren = {
+  ColaboradoresIdRoute: ColaboradoresIdRoute,
+  ColaboradoresNovoRoute: ColaboradoresNovoRoute,
+  ColaboradoresIndexRoute: ColaboradoresIndexRoute,
+}
+
+const ColaboradoresRouteWithChildren = ColaboradoresRoute._addFileChildren(
+  ColaboradoresRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  ColaboradoresIdRoute: ColaboradoresIdRoute,
+  ColaboradoresRoute: ColaboradoresRouteWithChildren,
+  ConfiguracoesRoute: ConfiguracoesRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -1,6 +1,12 @@
 import { createORPCClient } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
-import type { Colaborador, ColaboradorInput, StatusColaborador } from "@gestao/shared";
+import type {
+  Colaborador,
+  ColaboradorInput,
+  CatalogoItem,
+  CatalogoInput,
+  Movimentacao,
+} from "@gestao/shared";
 
 export interface AppRouter {
   colaborador: {
@@ -8,7 +14,33 @@ export interface AppRouter {
     criar: (input: ColaboradorInput) => Promise<Colaborador>;
     obter: (input: { id: string }) => Promise<Colaborador>;
     atualizar: (input: ColaboradorInput & { id: string }) => Promise<Colaborador>;
-    atualizarStatus: (input: { id: string; status: StatusColaborador }) => Promise<{ sucesso: boolean }>;
+    excluir: (input: { id: string }) => Promise<{ sucesso: boolean }>;
+    afastar: (input: { id: string; data: string; motivo: string }) => Promise<Colaborador>;
+    retornar: (input: { id: string; data: string; motivo?: string }) => Promise<Colaborador>;
+    mudarCargo: (input: { id: string; cargoId: string; data: string; motivo?: string }) => Promise<Colaborador>;
+    transferir: (input: { id: string; unidadeId: string; setorId: string; data: string; motivo?: string }) => Promise<Colaborador>;
+    demitir: (input: { id: string; data: string; motivo: string }) => Promise<Colaborador>;
+  };
+  movimentacao: {
+    listarPorColaborador: (input: { colaboradorId: string }) => Promise<Movimentacao[]>;
+    listarTodas: () => Promise<Movimentacao[]>;
+  };
+  cargo: {
+    listar: () => Promise<CatalogoItem[]>;
+    criar: (input: CatalogoInput) => Promise<CatalogoItem>;
+    atualizar: (input: CatalogoInput & { id: string }) => Promise<CatalogoItem>;
+    excluir: (input: { id: string }) => Promise<{ sucesso: boolean }>;
+  };
+  setor: {
+    listar: () => Promise<CatalogoItem[]>;
+    criar: (input: CatalogoInput) => Promise<CatalogoItem>;
+    atualizar: (input: CatalogoInput & { id: string }) => Promise<CatalogoItem>;
+    excluir: (input: { id: string }) => Promise<{ sucesso: boolean }>;
+  };
+  unidade: {
+    listar: () => Promise<CatalogoItem[]>;
+    criar: (input: CatalogoInput) => Promise<CatalogoItem>;
+    atualizar: (input: CatalogoInput & { id: string }) => Promise<CatalogoItem>;
     excluir: (input: { id: string }) => Promise<{ sucesso: boolean }>;
   };
 }
