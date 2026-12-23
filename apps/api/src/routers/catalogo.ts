@@ -2,12 +2,26 @@ import { os } from "@orpc/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../db";
-import { cargos, setores, unidades } from "../db/schema";
+import { cargos, setores, unidades, colaboradores } from "../db/schema";
 import { catalogoInputSchema, catalogoItemSchema } from "@gestao/shared";
+import { erroNaoEncontrado, erroConflito } from "../lib/errors";
 
 type CatalogoTable = typeof cargos | typeof setores | typeof unidades;
+type TipoCatalogo = "cargo" | "setor" | "unidade";
 
-export function criarRouterCatalogo(tabela: CatalogoTable) {
+function contarEmUso(tipo: TipoCatalogo, id: string): number {
+  const lista = db.select().from(colaboradores).all();
+  switch (tipo) {
+    case "cargo":
+      return lista.filter((c) => c.cargoId === id).length;
+    case "setor":
+      return lista.filter((c) => c.setorId === id).length;
+    case "unidade":
+      return lista.filter((c) => c.unidadeId === id).length;
+  }
+}
+
+export function criarRouterCatalogo(tabela: CatalogoTable, tipo: TipoCatalogo) {
   const listar = os
     .output(z.array(catalogoItemSchema))
     .handler(async () => {
@@ -32,7 +46,7 @@ export function criarRouterCatalogo(tabela: CatalogoTable) {
         .from(tabela)
         .where(eq(tabela.id, input.id))
         .get();
-      if (!existente) throw new Error("Item não encontrado");
+      if (!existente) throw erroNaoEncontrado("Item não encontrado");
 
       db.update(tabela)
         .set({ nome: input.nome })
@@ -51,7 +65,14 @@ export function criarRouterCatalogo(tabela: CatalogoTable) {
         .from(tabela)
         .where(eq(tabela.id, input.id))
         .get();
-      if (!existente) throw new Error("Item não encontrado");
+      if (!existente) throw erroNaoEncontrado("Item não encontrado");
+
+      const emUso = contarEmUso(tipo, input.id);
+      if (emUso > 0) {
+        throw erroConflito(
+          `Não é possível excluir: ${emUso} colaborador(es) utilizando este item`
+        );
+      }
 
       db.delete(tabela).where(eq(tabela.id, input.id)).run();
       return { sucesso: true };

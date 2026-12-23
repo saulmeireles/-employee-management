@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
+import { sqliteTable, text } from "drizzle-orm/sqlite-core";
 
 // ─── Catálogos configuráveis ───────────────────────────────
 export const cargos = sqliteTable("cargos", {
@@ -21,7 +21,8 @@ export const colaboradores = sqliteTable("colaboradores", {
   id: text("id").primaryKey(),
   matricula: text("matricula").notNull().unique(),
   nome: text("nome").notNull(),
-  idade: integer("idade").notNull(),
+  dataNascimento: text("data_nascimento").notNull(),
+  genero: text("genero", { enum: ["masculino", "feminino", "outro"] }).notNull(),
   local: text("local").notNull(),
   origem: text("origem").notNull(),
   fotoUrl: text("foto_url"),

@@ -2,11 +2,12 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { serve } from "@hono/node-server";
 import { RPCHandler } from "@orpc/server/fetch";
+
 import {
   listarColaboradores,
   criarColaborador,
   obterColaborador,
-  atualizarColaborador,
+  atualizarDadosColaborador,
   excluirColaborador,
   afastarColaborador,
   retornarColaborador,
@@ -14,10 +15,12 @@ import {
   transferirColaborador,
   demitirColaborador,
 } from "./routers/colaborador";
+
 import {
   listarMovimentacoes,
   listarTodasMovimentacoes,
 } from "./routers/movimentacao";
+
 import { criarRouterCatalogo } from "./routers/catalogo";
 import { cargos, setores, unidades } from "./db/schema";
 
@@ -33,16 +36,16 @@ app.use(
   })
 );
 
-const cargoRouter = criarRouterCatalogo(cargos);
-const setorRouter = criarRouterCatalogo(setores);
-const unidadeRouter = criarRouterCatalogo(unidades);
+const cargoRouter = criarRouterCatalogo(cargos, "cargo");
+const setorRouter = criarRouterCatalogo(setores, "setor");
+const unidadeRouter = criarRouterCatalogo(unidades, "unidade");
 
 const router = {
   colaborador: {
     listar: listarColaboradores,
     criar: criarColaborador,
     obter: obterColaborador,
-    atualizar: atualizarColaborador,
+    atualizarDados: atualizarDadosColaborador,
     excluir: excluirColaborador,
     afastar: afastarColaborador,
     retornar: retornarColaborador,

@@ -33,9 +33,9 @@ function NovaAdmissao() {
   } = useForm<ColaboradorInput>({
     resolver: zodResolver(colaboradorSchema),
     defaultValues: {
-      matricula: "",
       nome: "",
-      idade: 25,
+      dataNascimento: "",
+      genero: "feminino",
       local: "",
       origem: "",
       fotoUrl: "",
@@ -65,7 +65,7 @@ function NovaAdmissao() {
       <div>
         <h1 className="text-xl font-bold text-slate-900">Nova Admissão</h1>
         <p className="text-sm text-slate-500">
-          Preencha os dados do novo colaborador.
+          Preencha os dados do novo colaborador. A matrícula será gerada automaticamente.
         </p>
       </div>
 
@@ -74,26 +74,28 @@ function NovaAdmissao() {
         className="space-y-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div className="flex flex-col gap-1">
-            <label className={labelClass}>Matrícula</label>
-            <input {...register("matricula")} placeholder="Ex.: MAT-004" className={inputClass} />
-            {errors.matricula && <span className={erroClass}>{errors.matricula.message}</span>}
-          </div>
-
-          <div className="flex flex-col gap-1">
-            <label className={labelClass}>Idade</label>
-            <input
-              type="number"
-              {...register("idade", { valueAsNumber: true })}
-              className={inputClass}
-            />
-            {errors.idade && <span className={erroClass}>{errors.idade.message}</span>}
-          </div>
-
           <div className="flex flex-col gap-1 sm:col-span-2">
             <label className={labelClass}>Nome completo</label>
             <input {...register("nome")} placeholder="Nome do colaborador" className={inputClass} />
             {errors.nome && <span className={erroClass}>{errors.nome.message}</span>}
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label className={labelClass}>Data de nascimento</label>
+            <input type="date" {...register("dataNascimento")} className={inputClass} />
+            {errors.dataNascimento && (
+              <span className={erroClass}>{errors.dataNascimento.message}</span>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label className={labelClass}>Gênero</label>
+            <select {...register("genero")} className={inputClass}>
+              <option value="feminino">Feminino</option>
+              <option value="masculino">Masculino</option>
+              <option value="outro">Outro</option>
+            </select>
+            {errors.genero && <span className={erroClass}>{errors.genero.message}</span>}
           </div>
 
           <div className="flex flex-col gap-1">
@@ -103,8 +105,13 @@ function NovaAdmissao() {
           </div>
 
           <div className="flex flex-col gap-1">
-            <label className={labelClass}>Estado (Origem)</label>
-            <input {...register("origem")} placeholder="Ex.: MA" className={inputClass} />
+            <label className={labelClass}>Estado (UF)</label>
+            <input
+              {...register("origem")}
+              placeholder="Ex.: MA"
+              maxLength={2}
+              className={`${inputClass} uppercase`}
+            />
             {errors.origem && <span className={erroClass}>{errors.origem.message}</span>}
           </div>
 
@@ -150,7 +157,9 @@ function NovaAdmissao() {
           <div className="flex flex-col gap-1">
             <label className={labelClass}>Data de admissão</label>
             <input type="date" {...register("dataAdmissao")} className={inputClass} />
-            {errors.dataAdmissao && <span className={erroClass}>{errors.dataAdmissao.message}</span>}
+            {errors.dataAdmissao && (
+              <span className={erroClass}>{errors.dataAdmissao.message}</span>
+            )}
           </div>
         </div>
 

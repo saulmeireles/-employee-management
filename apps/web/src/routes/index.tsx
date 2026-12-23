@@ -21,6 +21,13 @@ export const Route = createFileRoute("/")({
 });
 
 const CORES_STATUS = ["#16a34a", "#eab308", "#dc2626"];
+const CORES_GENERO = ["#ec4899", "#3b82f6", "#8b5cf6"];
+
+const LABEL_GENERO: Record<string, string> = {
+  feminino: "Feminino",
+  masculino: "Masculino",
+  outro: "Outro",
+};
 
 function Dashboard() {
   const { data: colaboradores, isLoading } = useQuery({
@@ -52,6 +59,13 @@ function Dashboard() {
     { name: "Afastados", value: afastados },
     { name: "Desligados", value: desligados },
   ].filter((d) => d.value > 0);
+
+  const dadosGenero = ["feminino", "masculino", "outro"]
+    .map((g) => ({
+      name: LABEL_GENERO[g],
+      value: colaboradores?.filter((c) => c.genero === g).length ?? 0,
+    }))
+    .filter((d) => d.value > 0);
 
   const dadosSetor = (setores ?? [])
     .map((s) => ({
@@ -131,6 +145,32 @@ function Dashboard() {
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h3 className="mb-4 text-sm font-semibold text-slate-700">
+            Distribuição por gênero
+          </h3>
+          {dadosGenero.length === 0 ? (
+            <p className="py-16 text-center text-sm text-slate-400">Sem dados</p>
+          ) : (
+            <ResponsiveContainer width="100%" height={240}>
+              <PieChart>
+                <Pie
+                  data={dadosGenero}
+                  dataKey="value"
+                  nameKey="name"
+                  outerRadius={85}
+                  label
+                >
+                  {dadosGenero.map((_, i) => (
+                    <Cell key={i} fill={CORES_GENERO[i % CORES_GENERO.length]} />
+                  ))}
+                </Pie>
+                <Tooltip />
+              </PieChart>
+            </ResponsiveContainer>
+          )}
+        </div>
+
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
           <h3 className="mb-4 text-sm font-semibold text-slate-700">
             Colaboradores por setor
           </h3>
