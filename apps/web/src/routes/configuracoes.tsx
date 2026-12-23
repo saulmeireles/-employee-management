@@ -12,52 +12,48 @@ type Aba = "cargos" | "setores" | "unidades";
 function Configuracoes() {
   const [aba, setAba] = useState<Aba>("cargos");
 
-  return (
-    <div>
-      <h1>Configurações</h1>
+  const abas: { id: Aba; label: string }[] = [
+    { id: "cargos", label: "Cargos" },
+    { id: "setores", label: "Setores" },
+    { id: "unidades", label: "Unidades" },
+  ];
 
-      <div className="abas">
-        <button
-          className={aba === "cargos" ? "ativa" : ""}
-          onClick={() => setAba("cargos")}
-        >
-          Cargos
-        </button>
-        <button
-          className={aba === "setores" ? "ativa" : ""}
-          onClick={() => setAba("setores")}
-        >
-          Setores
-        </button>
-        <button
-          className={aba === "unidades" ? "ativa" : ""}
-          onClick={() => setAba("unidades")}
-        >
-          Unidades
-        </button>
+  return (
+    <div className="space-y-5">
+      <div>
+        <h1 className="text-xl font-bold text-slate-900">Configurações</h1>
+        <p className="text-sm text-slate-500">
+          Gerencie os catálogos utilizados nos cadastros.
+        </p>
       </div>
 
-      {aba === "cargos" && (
-        <CatalogoManager
-          titulo="Cargos"
-          queryKey="cargos"
-          api={client.cargo}
-        />
-      )}
-      {aba === "setores" && (
-        <CatalogoManager
-          titulo="Setores"
-          queryKey="setores"
-          api={client.setor}
-        />
-      )}
-      {aba === "unidades" && (
-        <CatalogoManager
-          titulo="Unidades"
-          queryKey="unidades"
-          api={client.unidade}
-        />
-      )}
+      <div className="flex gap-2">
+        {abas.map((a) => (
+          <button
+            key={a.id}
+            onClick={() => setAba(a.id)}
+            className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
+              aba === a.id
+                ? "bg-blue-600 text-white"
+                : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+            }`}
+          >
+            {a.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        {aba === "cargos" && (
+          <CatalogoManager titulo="Cargos" queryKey="cargos" api={client.cargo} />
+        )}
+        {aba === "setores" && (
+          <CatalogoManager titulo="Setores" queryKey="setores" api={client.setor} />
+        )}
+        {aba === "unidades" && (
+          <CatalogoManager titulo="Unidades" queryKey="unidades" api={client.unidade} />
+        )}
+      </div>
     </div>
   );
 }

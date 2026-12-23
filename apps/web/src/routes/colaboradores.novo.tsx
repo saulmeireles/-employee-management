@@ -13,9 +13,18 @@ function NovaAdmissao() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  const { data: cargos } = useQuery({ queryKey: ["cargos"], queryFn: () => client.cargo.listar() });
-  const { data: setores } = useQuery({ queryKey: ["setores"], queryFn: () => client.setor.listar() });
-  const { data: unidades } = useQuery({ queryKey: ["unidades"], queryFn: () => client.unidade.listar() });
+  const { data: cargos } = useQuery({
+    queryKey: ["cargos"],
+    queryFn: () => client.cargo.listar(),
+  });
+  const { data: setores } = useQuery({
+    queryKey: ["setores"],
+    queryFn: () => client.setor.listar(),
+  });
+  const { data: unidades } = useQuery({
+    queryKey: ["unidades"],
+    queryFn: () => client.unidade.listar(),
+  });
 
   const {
     register,
@@ -46,97 +55,124 @@ function NovaAdmissao() {
     },
   });
 
+  const inputClass =
+    "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20";
+  const labelClass = "text-sm font-medium text-slate-700";
+  const erroClass = "text-xs text-red-600";
+
   return (
-    <div>
-      <h1>Nova Admissão</h1>
-      <form onSubmit={handleSubmit((data) => criar.mutate(data))} className="form-admissao">
-        <label>
-          Matrícula
-          <input {...register("matricula")} placeholder="Ex.: MAT-004" />
-          {errors.matricula && <span>{errors.matricula.message}</span>}
-        </label>
+    <div className="mx-auto max-w-3xl space-y-5">
+      <div>
+        <h1 className="text-xl font-bold text-slate-900">Nova Admissão</h1>
+        <p className="text-sm text-slate-500">
+          Preencha os dados do novo colaborador.
+        </p>
+      </div>
 
-        <label>
-          Nome completo
-          <input {...register("nome")} placeholder="Nome do colaborador" />
-          {errors.nome && <span>{errors.nome.message}</span>}
-        </label>
+      <form
+        onSubmit={handleSubmit((data) => criar.mutate(data))}
+        className="space-y-5 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+      >
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-1">
+            <label className={labelClass}>Matrícula</label>
+            <input {...register("matricula")} placeholder="Ex.: MAT-004" className={inputClass} />
+            {errors.matricula && <span className={erroClass}>{errors.matricula.message}</span>}
+          </div>
 
-        <label>
-          Idade
-          <input type="number" {...register("idade", { valueAsNumber: true })} />
-          {errors.idade && <span>{errors.idade.message}</span>}
-        </label>
+          <div className="flex flex-col gap-1">
+            <label className={labelClass}>Idade</label>
+            <input
+              type="number"
+              {...register("idade", { valueAsNumber: true })}
+              className={inputClass}
+            />
+            {errors.idade && <span className={erroClass}>{errors.idade.message}</span>}
+          </div>
 
-        <label>
-          Cidade (Local)
-          <input {...register("local")} placeholder="Ex.: São Luís" />
-          {errors.local && <span>{errors.local.message}</span>}
-        </label>
+          <div className="flex flex-col gap-1 sm:col-span-2">
+            <label className={labelClass}>Nome completo</label>
+            <input {...register("nome")} placeholder="Nome do colaborador" className={inputClass} />
+            {errors.nome && <span className={erroClass}>{errors.nome.message}</span>}
+          </div>
 
-        <label>
-          Estado (Origem)
-          <input {...register("origem")} placeholder="Ex.: MA" />
-          {errors.origem && <span>{errors.origem.message}</span>}
-        </label>
+          <div className="flex flex-col gap-1">
+            <label className={labelClass}>Cidade (Local)</label>
+            <input {...register("local")} placeholder="Ex.: São Luís" className={inputClass} />
+            {errors.local && <span className={erroClass}>{errors.local.message}</span>}
+          </div>
 
-        <label>
-          URL da foto (opcional)
-          <input {...register("fotoUrl")} placeholder="https://..." />
-          {errors.fotoUrl && <span>{errors.fotoUrl.message}</span>}
-        </label>
+          <div className="flex flex-col gap-1">
+            <label className={labelClass}>Estado (Origem)</label>
+            <input {...register("origem")} placeholder="Ex.: MA" className={inputClass} />
+            {errors.origem && <span className={erroClass}>{errors.origem.message}</span>}
+          </div>
 
-        <label>
-          Cargo
-          <select {...register("cargoId")}>
-            <option value="">Selecione um cargo</option>
-            {cargos?.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nome}
-              </option>
-            ))}
-          </select>
-          {errors.cargoId && <span>{errors.cargoId.message}</span>}
-        </label>
+          <div className="flex flex-col gap-1 sm:col-span-2">
+            <label className={labelClass}>URL da foto (opcional)</label>
+            <input {...register("fotoUrl")} placeholder="https://..." className={inputClass} />
+            {errors.fotoUrl && <span className={erroClass}>{errors.fotoUrl.message}</span>}
+          </div>
 
-        <label>
-          Setor
-          <select {...register("setorId")}>
-            <option value="">Selecione um setor</option>
-            {setores?.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.nome}
-              </option>
-            ))}
-          </select>
-          {errors.setorId && <span>{errors.setorId.message}</span>}
-        </label>
+          <div className="flex flex-col gap-1">
+            <label className={labelClass}>Cargo</label>
+            <select {...register("cargoId")} className={inputClass}>
+              <option value="">Selecione um cargo</option>
+              {cargos?.map((c) => (
+                <option key={c.id} value={c.id}>{c.nome}</option>
+              ))}
+            </select>
+            {errors.cargoId && <span className={erroClass}>{errors.cargoId.message}</span>}
+          </div>
 
-        <label>
-          Unidade
-          <select {...register("unidadeId")}>
-            <option value="">Selecione uma unidade</option>
-            {unidades?.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.nome}
-              </option>
-            ))}
-          </select>
-          {errors.unidadeId && <span>{errors.unidadeId.message}</span>}
-        </label>
+          <div className="flex flex-col gap-1">
+            <label className={labelClass}>Setor</label>
+            <select {...register("setorId")} className={inputClass}>
+              <option value="">Selecione um setor</option>
+              {setores?.map((s) => (
+                <option key={s.id} value={s.id}>{s.nome}</option>
+              ))}
+            </select>
+            {errors.setorId && <span className={erroClass}>{errors.setorId.message}</span>}
+          </div>
 
-        <label>
-          Data de admissão
-          <input type="date" {...register("dataAdmissao")} />
-          {errors.dataAdmissao && <span>{errors.dataAdmissao.message}</span>}
-        </label>
+          <div className="flex flex-col gap-1">
+            <label className={labelClass}>Unidade</label>
+            <select {...register("unidadeId")} className={inputClass}>
+              <option value="">Selecione uma unidade</option>
+              {unidades?.map((u) => (
+                <option key={u.id} value={u.id}>{u.nome}</option>
+              ))}
+            </select>
+            {errors.unidadeId && <span className={erroClass}>{errors.unidadeId.message}</span>}
+          </div>
 
-        <button type="submit" disabled={criar.isPending}>
-          {criar.isPending ? "Salvando..." : "Admitir Colaborador"}
-        </button>
+          <div className="flex flex-col gap-1">
+            <label className={labelClass}>Data de admissão</label>
+            <input type="date" {...register("dataAdmissao")} className={inputClass} />
+            {errors.dataAdmissao && <span className={erroClass}>{errors.dataAdmissao.message}</span>}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap justify-end gap-3 border-t border-slate-200 pt-4">
+          <button
+            type="button"
+            onClick={() => navigate({ to: "/colaboradores" })}
+            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            disabled={criar.isPending}
+            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+          >
+            {criar.isPending ? "Salvando..." : "Admitir Colaborador"}
+          </button>
+        </div>
 
         {criar.error && (
-          <p style={{ color: "red" }}>Erro: {String(criar.error)}</p>
+          <p className="text-sm text-red-600">Erro: {String(criar.error)}</p>
         )}
       </form>
     </div>

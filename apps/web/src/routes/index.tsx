@@ -1,9 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
-  PieChart, Pie, Cell, Tooltip, ResponsiveContainer,
-  BarChart, Bar, XAxis, YAxis, CartesianGrid,
-  LineChart, Line,
+  PieChart,
+  Pie,
+  Cell,
+  Tooltip,
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  LineChart,
+  Line,
 } from "recharts";
 import { client } from "../lib/rpc";
 
@@ -29,31 +38,32 @@ function Dashboard() {
     queryFn: () => client.setor.listar(),
   });
 
-  if (isLoading) return <p>Carregando...</p>;
+  if (isLoading) return <p className="text-slate-500">Carregando...</p>;
 
   const total = colaboradores?.length ?? 0;
   const ativos = colaboradores?.filter((c) => c.status === "ativo").length ?? 0;
-  const afastados = colaboradores?.filter((c) => c.status === "afastado").length ?? 0;
-  const desligados = colaboradores?.filter((c) => c.status === "desligado").length ?? 0;
+  const afastados =
+    colaboradores?.filter((c) => c.status === "afastado").length ?? 0;
+  const desligados =
+    colaboradores?.filter((c) => c.status === "desligado").length ?? 0;
 
-  // Gráfico 1: pizza por status
   const dadosStatus = [
     { name: "Ativos", value: ativos },
     { name: "Afastados", value: afastados },
     { name: "Desligados", value: desligados },
   ].filter((d) => d.value > 0);
 
-  // Gráfico 2: barras por setor
-  const dadosSetor = (setores ?? []).map((s) => ({
-    nome: s.nome,
-    total: colaboradores?.filter((c) => c.setorId === s.id).length ?? 0,
-  })).filter((d) => d.total > 0);
+  const dadosSetor = (setores ?? [])
+    .map((s) => ({
+      nome: s.nome,
+      total: colaboradores?.filter((c) => c.setorId === s.id).length ?? 0,
+    }))
+    .filter((d) => d.total > 0);
 
-  // Gráfico 3: linha de movimentações por mês (últimos 12 meses)
   const dadosMes = (() => {
     const map = new Map<string, { admissao: number; demissao: number }>();
     (movimentacoes ?? []).forEach((m) => {
-      const mes = m.data.slice(0, 7); // "YYYY-MM"
+      const mes = m.data.slice(0, 7);
       const atual = map.get(mes) ?? { admissao: 0, demissao: 0 };
       if (m.tipo === "admissao") atual.admissao++;
       if (m.tipo === "demissao") atual.demissao++;
@@ -62,41 +72,54 @@ function Dashboard() {
     return Array.from(map.entries())
       .sort(([a], [b]) => a.localeCompare(b))
       .slice(-12)
-      .map(([mes, v]) => ({ mes, ...v }));
+      .map(([mes, v]) => ({
+        mes: `${mes.slice(5, 7)}/${mes.slice(2, 4)}`,
+        ...v,
+      }));
   })();
 
-  return (
-    <div>
-      <h1>Dashboard</h1>
+  const cards = [
+    { label: "Total", valor: total, cor: "border-t-blue-500" },
+    { label: "Ativos", valor: ativos, cor: "border-t-green-500" },
+    { label: "Afastados", valor: afastados, cor: "border-t-yellow-500" },
+    { label: "Desligados", valor: desligados, cor: "border-t-red-500" },
+  ];
 
-      <div className="cards">
-        <div className="card">
-          <span className="card-numero">{total}</span>
-          <span className="card-label">Total</span>
-        </div>
-        <div className="card card-ativo">
-          <span className="card-numero">{ativos}</span>
-          <span className="card-label">Ativos</span>
-        </div>
-        <div className="card card-afastado">
-          <span className="card-numero">{afastados}</span>
-          <span className="card-label">Afastados</span>
-        </div>
-        <div className="card card-desligado">
-          <span className="card-numero">{desligados}</span>
-          <span className="card-label">Desligados</span>
-        </div>
+  return (
+    <div className="space-y-6">
+      {/* Cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {cards.map((c) => (
+          <div
+            key={c.label}
+            className={`rounded-xl border border-slate-200 border-t-4 ${c.cor} bg-white p-5 shadow-sm`}
+          >
+            <p className="text-3xl font-bold text-slate-900">{c.valor}</p>
+            <p className="mt-1 text-xs font-medium uppercase tracking-wide text-slate-500">
+              {c.label}
+            </p>
+          </div>
+        ))}
       </div>
 
-      <div className="graficos">
-        <div className="grafico-card">
-          <h2>Distribuição por status</h2>
+      {/* Gráficos */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h3 className="mb-4 text-sm font-semibold text-slate-700">
+            Distribuição por status
+          </h3>
           {dadosStatus.length === 0 ? (
-            <p className="sem-dados">Sem dados</p>
+            <p className="py-16 text-center text-sm text-slate-400">Sem dados</p>
           ) : (
             <ResponsiveContainer width="100%" height={240}>
               <PieChart>
-                <Pie data={dadosStatus} dataKey="value" nameKey="name" outerRadius={90} label>
+                <Pie
+                  data={dadosStatus}
+                  dataKey="value"
+                  nameKey="name"
+                  outerRadius={85}
+                  label
+                >
                   {dadosStatus.map((_, i) => (
                     <Cell key={i} fill={CORES_STATUS[i % CORES_STATUS.length]} />
                   ))}
@@ -107,14 +130,16 @@ function Dashboard() {
           )}
         </div>
 
-        <div className="grafico-card">
-          <h2>Colaboradores por setor</h2>
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h3 className="mb-4 text-sm font-semibold text-slate-700">
+            Colaboradores por setor
+          </h3>
           {dadosSetor.length === 0 ? (
-            <p className="sem-dados">Sem dados</p>
+            <p className="py-16 text-center text-sm text-slate-400">Sem dados</p>
           ) : (
             <ResponsiveContainer width="100%" height={240}>
               <BarChart data={dadosSetor}>
-                <CartesianGrid strokeDasharray="3 3" />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} />
                 <XAxis dataKey="nome" tick={{ fontSize: 12 }} />
                 <YAxis allowDecimals={false} />
                 <Tooltip />
@@ -124,27 +149,44 @@ function Dashboard() {
           )}
         </div>
 
-        <div className="grafico-card grafico-largo">
-          <h2>Admissões e demissões por mês</h2>
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
+          <h3 className="mb-4 text-sm font-semibold text-slate-700">
+            Admissões e demissões por mês
+          </h3>
           {dadosMes.length === 0 ? (
-            <p className="sem-dados">Sem dados</p>
+            <p className="py-16 text-center text-sm text-slate-400">Sem dados</p>
           ) : (
-            <ResponsiveContainer width="100%" height={240}>
+            <ResponsiveContainer width="100%" height={260}>
               <LineChart data={dadosMes}>
-                <CartesianGrid strokeDasharray="3 3" />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} />
                 <XAxis dataKey="mes" tick={{ fontSize: 12 }} />
                 <YAxis allowDecimals={false} />
                 <Tooltip />
-                <Line type="monotone" dataKey="admissao" stroke="#16a34a" strokeWidth={2} name="Admissões" />
-                <Line type="monotone" dataKey="demissao" stroke="#dc2626" strokeWidth={2} name="Demissões" />
+                <Line
+                  type="monotone"
+                  dataKey="admissao"
+                  stroke="#16a34a"
+                  strokeWidth={2}
+                  name="Admissões"
+                />
+                <Line
+                  type="monotone"
+                  dataKey="demissao"
+                  stroke="#dc2626"
+                  strokeWidth={2}
+                  name="Demissões"
+                />
               </LineChart>
             </ResponsiveContainer>
           )}
         </div>
       </div>
 
-      <div style={{ textAlign: "center", marginTop: "2rem" }}>
-        <Link to="/colaboradores" className="btn-link">
+      <div className="text-center">
+        <Link
+          to="/colaboradores"
+          className="inline-block rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+        >
           Ver todos os colaboradores
         </Link>
       </div>
