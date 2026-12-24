@@ -7,6 +7,7 @@ import {
   UserCog,
   Building2,
   X,
+  HardHat,
 } from "lucide-react";
 
 interface SidebarProps {
@@ -17,6 +18,7 @@ interface SidebarProps {
 const itensMenu = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard },
   { to: "/colaboradores", label: "Colaboradores", icon: Users },
+  { to: "/epis", label: "EPIs e Fardamentos", icon: HardHat },
   { to: "/configuracoes", label: "Configurações", icon: Settings },
 ] as const;
 

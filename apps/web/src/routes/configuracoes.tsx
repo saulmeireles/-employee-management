@@ -2,12 +2,13 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { client } from "../lib/rpc";
 import { CatalogoManager } from "../components/CatalogoManager";
+import { ItemManager } from "../components/ItemManager";
 
 export const Route = createFileRoute("/configuracoes")({
   component: Configuracoes,
 });
 
-type Aba = "cargos" | "setores" | "unidades";
+type Aba = "cargos" | "setores" | "unidades" | "itens";
 
 function Configuracoes() {
   const [aba, setAba] = useState<Aba>("cargos");
@@ -16,6 +17,7 @@ function Configuracoes() {
     { id: "cargos", label: "Cargos" },
     { id: "setores", label: "Setores" },
     { id: "unidades", label: "Unidades" },
+    { id: "itens", label: "Itens (EPI/Fardamento)" },
   ];
 
   return (
@@ -27,7 +29,7 @@ function Configuracoes() {
         </p>
       </div>
 
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {abas.map((a) => (
           <button
             key={a.id}
@@ -53,6 +55,7 @@ function Configuracoes() {
         {aba === "unidades" && (
           <CatalogoManager titulo="Unidades" queryKey="unidades" api={client.unidade} />
         )}
+        {aba === "itens" && <ItemManager />}
       </div>
     </div>
   );

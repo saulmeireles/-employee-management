@@ -10,12 +10,16 @@ import {
   Building2,
   Briefcase,
   Pencil,
+  PackagePlus,
+  RotateCcw,
 } from "lucide-react";
 import {
   colaboradorUpdateSchema,
   type ColaboradorUpdateInput,
   type StatusColaborador,
   type TipoMovimentacao,
+  type TipoItem,
+  type CategoriaItem,
 } from "@gestao/shared";
 import { client } from "../lib/rpc";
 import { getErrorMessage } from "../lib/errors";
@@ -44,6 +48,25 @@ const labelGenero: Record<string, string> = {
   outro: "Outro",
 };
 
+const labelTipoItem: Record<string, string> = {
+  epi: "EPI",
+  fardamento: "Fardamento",
+};
+
+const labelCategoria: Record<string, string> = {
+  cabeca: "Cabeça",
+  olhos: "Olhos",
+  maos: "Mãos",
+  pes: "Pés",
+  corpo: "Corpo",
+  auditivo: "Auditivo",
+  respiratorio: "Respiratório",
+  camisa: "Camisa",
+  calca: "Calça",
+  jaqueta: "Jaqueta",
+  outros: "Outros",
+};
+
 const labelMovimentacao: Record<TipoMovimentacao, string> = {
   admissao: "Admissão",
   afastamento: "Afastamento",
@@ -51,6 +74,8 @@ const labelMovimentacao: Record<TipoMovimentacao, string> = {
   mudanca_cargo: "Mudança de cargo",
   transferencia: "Transferência",
   demissao: "Demissão",
+  entrega_item: "Entrega de item",
+  devolucao_item: "Devolução de item",
 };
 
 function DetalheColaborador() {
@@ -58,6 +83,8 @@ function DetalheColaborador() {
   const queryClient = useQueryClient();
   const [acao, setAcao] = useState<AcaoAberta>(null);
   const [editando, setEditando] = useState(false);
+  const [entregando, setEntregando] = useState(false);
+  const [devolvendoId, setDevolvendoId] = useState<string | null>(null);
 
   const {
     data: colaborador,
@@ -72,6 +99,16 @@ function DetalheColaborador() {
     queryKey: ["movimentacoes", id],
     queryFn: () =>
       client.movimentacao.listarPorColaborador({ colaboradorId: id }),
+  });
+
+  const { data: entregas, error: entregasError } = useQuery({
+    queryKey: ["entregas", id],
+    queryFn: () => client.entrega.listarPorColaborador({ colaboradorId: id }),
+  });
+
+  const { data: itens } = useQuery({
+    queryKey: ["itens"],
+    queryFn: () => client.item.listar(),
   });
 
   const { data: cargos } = useQuery({
@@ -91,6 +128,7 @@ function DetalheColaborador() {
     queryClient.invalidateQueries({ queryKey: ["colaborador", id] });
     queryClient.invalidateQueries({ queryKey: ["colaboradores"] });
     queryClient.invalidateQueries({ queryKey: ["movimentacoes", id] });
+    queryClient.invalidateQueries({ queryKey: ["entregas", id] });
   };
 
   if (isLoading) return <p className="text-slate-500">Carregando...</p>;
@@ -110,6 +148,9 @@ function DetalheColaborador() {
     setores?.find((s) => s.id === sid)?.nome ?? "—";
   const nomeUnidade = (uid: string) =>
     unidades?.find((u) => u.id === uid)?.nome ?? "—";
+
+  const entregasAtivas = entregas?.filter((e) => !e.dataDevolucao) ?? [];
+  const entregasDevolvidas = entregas?.filter((e) => e.dataDevolucao) ?? [];
 
   return (
     <div className="space-y-5">
@@ -207,7 +248,7 @@ function DetalheColaborador() {
         )}
       </div>
 
-      {/* Ações */}
+      {/* Ações de ciclo de vida */}
       {colaborador.status !== "desligado" && (
         <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="text-base font-semibold text-slate-800">Ações</h2>
@@ -266,6 +307,121 @@ function DetalheColaborador() {
         </div>
       )}
 
+      {/* EPIs e fardamentos */}
+      <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-base font-semibold text-slate-800">
+            EPIs e fardamentos em posse
+          </h2>
+          {colaborador.status !== "desligado" && (
+            <button
+              onClick={() => setEntregando((v) => !v)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+            >
+              <PackagePlus size={16} />
+              {entregando ? "Fechar" : "Entregar item"}
+            </button>
+          )}
+        </div>
+
+        {entregasError && (
+          <p className="text-sm text-red-600">
+            Erro ao carregar entregas: {getErrorMessage(entregasError)}
+          </p>
+        )}
+
+        {entregando && (
+          <FormularioEntrega
+            colaboradorId={id}
+            dataAdmissao={colaborador.dataAdmissao}
+            itensDisponiveis={(itens ?? []).filter((i) => i.ativo === 1)}
+            onSucesso={() => {
+              invalidar();
+              setEntregando(false);
+            }}
+            onCancelar={() => setEntregando(false)}
+          />
+        )}
+
+        {entregasAtivas.length === 0 ? (
+          <p className="text-sm text-slate-400">
+            Nenhum item em posse no momento.
+          </p>
+        ) : (
+          <ul className="divide-y divide-slate-200">
+            {entregasAtivas.map((e) => (
+              <li key={e.id} className="py-3 text-sm">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="font-medium text-slate-800">
+                    {e.itemNome}
+                  </span>
+                  <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
+                    {labelTipoItem[e.itemTipo] ?? e.itemTipo}
+                  </span>
+                  <span className="text-xs text-slate-500">
+                    Qtd: {e.quantidade}
+                  </span>
+                  <span className="text-xs text-slate-500">
+                    Entrega: {e.dataEntrega}
+                  </span>
+                  {e.caValidade && (
+                    <StatusCa caValidade={e.caValidade} />
+                  )}
+                  <button
+                    onClick={() =>
+                      setDevolvendoId(devolvendoId === e.id ? null : e.id)
+                    }
+                    className="ml-auto inline-flex items-center gap-1 rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-200"
+                  >
+                    <RotateCcw size={13} />
+                    Devolver
+                  </button>
+                </div>
+
+                {devolvendoId === e.id && (
+                  <FormularioDevolucao
+                    entregaId={e.id}
+                    dataEntrega={e.dataEntrega}
+                    onSucesso={() => {
+                      invalidar();
+                      setDevolvendoId(null);
+                    }}
+                    onCancelar={() => setDevolvendoId(null)}
+                  />
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {entregasDevolvidas.length > 0 && (
+          <div className="pt-2">
+            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Devolvidos
+            </h3>
+            <ul className="divide-y divide-slate-100">
+              {entregasDevolvidas.map((e) => (
+                <li
+                  key={e.id}
+                  className="flex flex-wrap items-center gap-3 py-2 text-sm text-slate-500"
+                >
+                  <span className="font-medium text-slate-600">
+                    {e.itemNome}
+                  </span>
+                  <span className="text-xs">Qtd: {e.quantidade}</span>
+                  <span className="text-xs">
+                    Entregue em {e.dataEntrega} · Devolvido em {e.dataDevolucao}
+                  </span>
+                  {e.motivoDevolucao && (
+                    <span className="text-xs">— {e.motivoDevolucao}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+
       {/* Histórico */}
       <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="mb-4 text-base font-semibold text-slate-800">
@@ -307,9 +463,34 @@ function DetalheColaborador() {
   );
 }
 
+// ─── Status do CA (validade) ───────────────────────────────
+function StatusCa({ caValidade }: { caValidade: string }) {
+  const hoje = new Date().toISOString().slice(0, 10);
+  const em30dias = new Date();
+  em30dias.setDate(em30dias.getDate() + 30);
+  const limite = em30dias.toISOString().slice(0, 10);
+
+  let classe = "bg-green-100 text-green-700";
+  let texto = `CA válido até ${caValidade}`;
+
+  if (caValidade < hoje) {
+    classe = "bg-red-100 text-red-700";
+    texto = `CA vencido (${caValidade})`;
+  } else if (caValidade <= limite) {
+    classe = "bg-yellow-100 text-yellow-700";
+    texto = `CA vence em breve (${caValidade})`;
+  }
+
+  return (
+    <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${classe}`}>
+      {texto}
+    </span>
+  );
+}
+
 // ─── Renderização amigável do campo `detalhes` ─────────────
 function DetalhesMovimentacao({ detalhes }: { detalhes: string }) {
-  let parsed: Record<string, string> | null = null;
+  let parsed: Record<string, string | number> | null = null;
   try {
     parsed = JSON.parse(detalhes);
   } catch {
@@ -329,6 +510,10 @@ function DetalhesMovimentacao({ detalhes }: { detalhes: string }) {
   }
   if (parsed.setorAnteriorNome && parsed.setorNovoNome) {
     partes.push(`Setor: ${parsed.setorAnteriorNome} → ${parsed.setorNovoNome}`);
+  }
+  if (parsed.itemNome) {
+    const qtd = parsed.quantidade ? ` × ${parsed.quantidade}` : "";
+    partes.push(`${parsed.itemNome}${qtd}`);
   }
 
   if (partes.length === 0) return null;
@@ -483,7 +668,256 @@ function FormularioEdicaoDados({
   );
 }
 
-// ─── Formulário dinâmico de ação ───────────────────────────
+// ─── Formulário de entrega de item ─────────────────────────
+function FormularioEntrega({
+  colaboradorId,
+  dataAdmissao,
+  itensDisponiveis,
+  onSucesso,
+  onCancelar,
+}: {
+  colaboradorId: string;
+  dataAdmissao: string;
+  itensDisponiveis: {
+    id: string;
+    nome: string;
+    tipo: string;
+    categoria: string;
+  }[];
+  onSucesso: () => void;
+  onCancelar: () => void;
+}) {
+  const [itemId, setItemId] = useState("");
+  const [quantidade, setQuantidade] = useState(1);
+  const [dataEntrega, setDataEntrega] = useState(
+    new Date().toISOString().split("T")[0]
+  );
+  const [observacao, setObservacao] = useState("");
+
+  const mutation = useMutation({
+    mutationFn: () =>
+      client.entrega.registrar({
+        colaboradorId,
+        itemId,
+        quantidade,
+        dataEntrega,
+        observacao: observacao.trim() || undefined,
+      }),
+    onSuccess: onSucesso,
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    mutation.mutate();
+  };
+
+  const inputClass =
+    "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20";
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="space-y-4 rounded-lg border border-slate-200 bg-slate-50 p-4"
+    >
+      <h3 className="text-sm font-semibold text-slate-800">
+        Entregar EPI / fardamento
+      </h3>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="flex flex-col gap-1 sm:col-span-2">
+          <label className="text-xs font-medium text-slate-600">Item</label>
+          <select
+            value={itemId}
+            onChange={(e) => setItemId(e.target.value)}
+            required
+            className={inputClass}
+          >
+            <option value="">Selecione um item</option>
+            {itensDisponiveis.map((i) => (
+              <option key={i.id} value={i.id}>
+                {i.nome} — {labelTipoItem[i.tipo] ?? i.tipo} ·{" "}
+                {labelCategoria[i.categoria as CategoriaItem] ?? i.categoria}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-medium text-slate-600">
+            Quantidade
+          </label>
+          <input
+            type="number"
+            min={1}
+            value={quantidade}
+            onChange={(e) => setQuantidade(Number(e.target.value))}
+            required
+            className={inputClass}
+          />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-medium text-slate-600">
+            Data de entrega
+          </label>
+          <input
+            type="date"
+            min={dataAdmissao}
+            value={dataEntrega}
+            onChange={(e) => setDataEntrega(e.target.value)}
+            required
+            className={inputClass}
+          />
+        </div>
+
+        <div className="flex flex-col gap-1 sm:col-span-2">
+          <label className="text-xs font-medium text-slate-600">
+            Observação (opcional)
+          </label>
+          <input
+            value={observacao}
+            onChange={(e) => setObservacao(e.target.value)}
+            placeholder="Ex.: tamanho 42, primeira via..."
+            className={inputClass}
+          />
+        </div>
+      </div>
+
+      {mutation.error && (
+        <p className="text-sm text-red-600">
+          {getErrorMessage(mutation.error)}
+        </p>
+      )}
+
+      <div className="flex justify-end gap-2">
+        <button
+          type="button"
+          onClick={onCancelar}
+          className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+        >
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          disabled={mutation.isPending}
+          className="rounded-lg bg-blue-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+        >
+          {mutation.isPending ? "Registrando..." : "Confirmar entrega"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+// ─── Formulário de devolução ───────────────────────────────
+function FormularioDevolucao({
+  entregaId,
+  dataEntrega,
+  onSucesso,
+  onCancelar,
+}: {
+  entregaId: string;
+  dataEntrega: string;
+  onSucesso: () => void;
+  onCancelar: () => void;
+}) {
+  const [dataDevolucao, setDataDevolucao] = useState(
+    new Date().toISOString().split("T")[0]
+  );
+  const [motivoDevolucao, setMotivoDevolucao] = useState("");
+  const [observacao, setObservacao] = useState("");
+
+  const mutation = useMutation({
+    mutationFn: () =>
+      client.entrega.devolver({
+        id: entregaId,
+        dataDevolucao,
+        motivoDevolucao,
+        observacao: observacao.trim() || undefined,
+      }),
+    onSuccess: onSucesso,
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    mutation.mutate();
+  };
+
+  const inputClass =
+    "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20";
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="mt-3 space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4"
+    >
+      <h4 className="text-xs font-semibold text-slate-700">
+        Registrar devolução
+      </h4>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-medium text-slate-600">Data</label>
+          <input
+            type="date"
+            min={dataEntrega}
+            value={dataDevolucao}
+            onChange={(e) => setDataDevolucao(e.target.value)}
+            required
+            className={inputClass}
+          />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-medium text-slate-600">Motivo</label>
+          <input
+            value={motivoDevolucao}
+            onChange={(e) => setMotivoDevolucao(e.target.value)}
+            placeholder="Ex.: troca, desgaste, desligamento..."
+            required
+            className={inputClass}
+          />
+        </div>
+
+        <div className="flex flex-col gap-1 sm:col-span-2">
+          <label className="text-xs font-medium text-slate-600">
+            Observação (opcional)
+          </label>
+          <input
+            value={observacao}
+            onChange={(e) => setObservacao(e.target.value)}
+            className={inputClass}
+          />
+        </div>
+      </div>
+
+      {mutation.error && (
+        <p className="text-sm text-red-600">
+          {getErrorMessage(mutation.error)}
+        </p>
+      )}
+
+      <div className="flex justify-end gap-2">
+        <button
+          type="button"
+          onClick={onCancelar}
+          className="rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+        >
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          disabled={mutation.isPending}
+          className="rounded-lg bg-slate-800 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-900 disabled:opacity-60"
+        >
+          {mutation.isPending ? "Salvando..." : "Confirmar devolução"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+// ─── Formulário dinâmico de ação (ciclo de vida) ───────────
 function FormularioAcao({
   acao,
   colaboradorId,

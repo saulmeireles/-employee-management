@@ -15,6 +15,7 @@ const titulosRotas: Record<string, string> = {
   "/": "Dashboard",
   "/colaboradores": "Colaboradores",
   "/colaboradores/novo": "Nova Admissão",
+  "/epis": "EPIs e Fardamentos",
   "/configuracoes": "Configurações",
 };
 

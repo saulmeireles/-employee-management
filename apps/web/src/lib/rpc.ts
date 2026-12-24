@@ -7,6 +7,12 @@ import type {
   CatalogoItem,
   CatalogoInput,
   Movimentacao,
+  Item,
+  ItemInput,
+  ItemUpdateInput,
+  Entrega,
+  EntregaInput,
+  EntregaDevolucaoInput,
 } from "@gestao/shared";
 
 export interface AppRouter {
@@ -20,19 +26,8 @@ export interface AppRouter {
     excluir: (input: { id: string }) => Promise<{ sucesso: boolean }>;
     afastar: (input: { id: string; data: string; motivo: string }) => Promise<Colaborador>;
     retornar: (input: { id: string; data: string; motivo?: string }) => Promise<Colaborador>;
-    mudarCargo: (input: {
-      id: string;
-      cargoId: string;
-      data: string;
-      motivo?: string;
-    }) => Promise<Colaborador>;
-    transferir: (input: {
-      id: string;
-      unidadeId: string;
-      setorId: string;
-      data: string;
-      motivo?: string;
-    }) => Promise<Colaborador>;
+    mudarCargo: (input: { id: string; cargoId: string; data: string; motivo?: string }) => Promise<Colaborador>;
+    transferir: (input: { id: string; unidadeId: string; setorId: string; data: string; motivo?: string }) => Promise<Colaborador>;
     demitir: (input: { id: string; data: string; motivo: string }) => Promise<Colaborador>;
   };
   movimentacao: {
@@ -56,6 +51,69 @@ export interface AppRouter {
     criar: (input: CatalogoInput) => Promise<CatalogoItem>;
     atualizar: (input: CatalogoInput & { id: string }) => Promise<CatalogoItem>;
     excluir: (input: { id: string }) => Promise<{ sucesso: boolean }>;
+  };
+  item: {
+    listar: () => Promise<Item[]>;
+    obter: (input: { id: string }) => Promise<Item>;
+    criar: (input: ItemInput) => Promise<Item>;
+    atualizar: (input: ItemUpdateInput & { id: string }) => Promise<Item>;
+    excluir: (input: { id: string }) => Promise<{ sucesso: boolean }>;
+  };
+  entrega: {
+    registrar: (input: EntregaInput) => Promise<Entrega & {
+      itemNome: string;
+      itemTipo: string;
+      itemCategoria: string;
+      ca: string | null;
+      caValidade: string | null;
+      colaboradorNome: string;
+      colaboradorMatricula: string;
+    }>;
+    devolver: (input: EntregaDevolucaoInput) => Promise<Entrega & {
+      itemNome: string;
+      itemTipo: string;
+      itemCategoria: string;
+      ca: string | null;
+      caValidade: string | null;
+      colaboradorNome: string;
+      colaboradorMatricula: string;
+    }>;
+    listarPorColaborador: (input: { colaboradorId: string }) => Promise<Array<Entrega & {
+      itemNome: string;
+      itemTipo: string;
+      itemCategoria: string;
+      ca: string | null;
+      caValidade: string | null;
+      colaboradorNome: string;
+      colaboradorMatricula: string;
+    }>>;
+    listarAtivas: () => Promise<Array<Entrega & {
+      itemNome: string;
+      itemTipo: string;
+      itemCategoria: string;
+      ca: string | null;
+      caValidade: string | null;
+      colaboradorNome: string;
+      colaboradorMatricula: string;
+    }>>;
+    listarVencendo: (input?: { dias: number }) => Promise<Array<Entrega & {
+      itemNome: string;
+      itemTipo: string;
+      itemCategoria: string;
+      ca: string | null;
+      caValidade: string | null;
+      colaboradorNome: string;
+      colaboradorMatricula: string;
+    }>>;
+    listarTodas: () => Promise<Array<Entrega & {
+      itemNome: string;
+      itemTipo: string;
+      itemCategoria: string;
+      ca: string | null;
+      caValidade: string | null;
+      colaboradorNome: string;
+      colaboradorMatricula: string;
+    }>>;
   };
 }
 

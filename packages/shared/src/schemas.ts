@@ -12,6 +12,8 @@ export const tipoMovimentacaoSchema = z.enum([
   "mudanca_cargo",
   "transferencia",
   "demissao",
+  "entrega_item",
+  "devolucao_item",
 ]);
 
 // ─── Catálogos ─────────────────────────────────────────────
@@ -32,9 +34,89 @@ export const catalogoInputSchema = z.object({
 export type CatalogoItem = z.infer<typeof catalogoItemSchema>;
 export type CatalogoInput = z.infer<typeof catalogoInputSchema>;
 
+// ─── Itens (EPI / fardamento) ──────────────────────────────
+export const tipoItemSchema = z.enum(["epi", "fardamento"]);
+
+export const categoriaItemSchema = z.enum([
+  "cabeca",
+  "olhos",
+  "maos",
+  "pes",
+  "corpo",
+  "auditivo",
+  "respiratorio",
+  "camisa",
+  "calca",
+  "jaqueta",
+  "outros",
+]);
+
+export const itemSchema = z.object({
+  id: z.string(),
+  nome: z.string(),
+  tipo: tipoItemSchema,
+  categoria: categoriaItemSchema,
+  ca: z.string().nullable().optional(),
+  caValidade: z.string().nullable().optional(),
+  ativo: z.number(),
+  criadoEm: z.string(),
+});
+
+export const itemInputSchema = z.object({
+  nome: z
+    .string()
+    .trim()
+    .min(2, "Nome deve ter pelo menos 2 caracteres")
+    .max(80, "Nome deve ter no máximo 80 caracteres"),
+  tipo: tipoItemSchema,
+  categoria: categoriaItemSchema,
+  ca: z.string().trim().optional(),
+  caValidade: z.string().optional(),
+});
+
+export const itemUpdateSchema = itemInputSchema.partial().extend({
+  ativo: z.number().optional(),
+});
+
+export type Item = z.infer<typeof itemSchema>;
+export type ItemInput = z.infer<typeof itemInputSchema>;
+export type ItemUpdateInput = z.infer<typeof itemUpdateSchema>;
+export type TipoItem = z.infer<typeof tipoItemSchema>;
+export type CategoriaItem = z.infer<typeof categoriaItemSchema>;
+
+// ─── Entregas de itens ─────────────────────────────────────
+export const entregaSchema = z.object({
+  id: z.string(),
+  colaboradorId: z.string(),
+  itemId: z.string(),
+  quantidade: z.number(),
+  dataEntrega: z.string(),
+  dataDevolucao: z.string().nullable(),
+  motivoDevolucao: z.string().nullable(),
+  observacao: z.string().nullable(),
+  criadoEm: z.string(),
+});
+
+export const entregaInputSchema = z.object({
+  colaboradorId: z.string(),
+  itemId: z.string(),
+  quantidade: z.number().int().min(1, "Quantidade mínima 1"),
+  dataEntrega: z.string().min(1, "Data de entrega obrigatória"),
+  observacao: z.string().optional(),
+});
+
+export const entregaDevolucaoInputSchema = z.object({
+  id: z.string(),
+  dataDevolucao: z.string().min(1, "Data de devolução obrigatória"),
+  motivoDevolucao: z.string().trim().min(1, "Informe o motivo"),
+  observacao: z.string().optional(),
+});
+
+export type Entrega = z.infer<typeof entregaSchema>;
+export type EntregaInput = z.infer<typeof entregaInputSchema>;
+export type EntregaDevolucaoInput = z.infer<typeof entregaDevolucaoInputSchema>;
+
 // ─── Colaborador ───────────────────────────────────────────
-// Schema de ENTRADA para admissão: matrícula é gerada pelo backend,
-// dataNascimento e genero entram no lugar de idade.
 export const colaboradorSchema = z.object({
   nome: z.string().trim().min(3, "Nome deve ter pelo menos 3 caracteres"),
   dataNascimento: z
@@ -60,8 +142,6 @@ export const colaboradorSchema = z.object({
   status: statusColaboradorSchema.default("ativo"),
 });
 
-// Schema de SAÍDA (resposta da API): inclui id, matricula, criadoEm,
-// dataDesligamento e a idade calculada a partir de dataNascimento.
 export const colaboradorResponseSchema = colaboradorSchema.extend({
   id: z.string(),
   matricula: z.string(),
@@ -70,8 +150,6 @@ export const colaboradorResponseSchema = colaboradorSchema.extend({
   idade: z.number().int(),
 });
 
-// Schema de EDIÇÃO parcial de dados cadastrais (não inclui matrícula,
-// status, cargo/setor/unidade — esses mudam por movimentações).
 export const colaboradorUpdateSchema = z.object({
   nome: z.string().trim().min(3, "Nome deve ter pelo menos 3 caracteres"),
   dataNascimento: z

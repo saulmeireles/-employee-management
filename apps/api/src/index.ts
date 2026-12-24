@@ -22,6 +22,24 @@ import {
 } from "./routers/movimentacao";
 
 import { criarRouterCatalogo } from "./routers/catalogo";
+
+import {
+  listarItens,
+  obterItem,
+  criarItem,
+  atualizarItem,
+  excluirItem,
+} from "./routers/item";
+
+import {
+  registrarEntrega,
+  devolverEntrega,
+  listarEntregasPorColaborador,
+  listarEntregasAtivas,
+  listarEntregasVencendo,
+  listarTodasEntregas,
+} from "./routers/entrega";
+
 import { cargos, setores, unidades } from "./db/schema";
 
 const app = new Hono();
@@ -60,6 +78,21 @@ const router = {
   cargo: cargoRouter,
   setor: setorRouter,
   unidade: unidadeRouter,
+  item: {
+    listar: listarItens,
+    obter: obterItem,
+    criar: criarItem,
+    atualizar: atualizarItem,
+    excluir: excluirItem,
+  },
+  entrega: {
+    registrar: registrarEntrega,
+    devolver: devolverEntrega,
+    listarPorColaborador: listarEntregasPorColaborador,
+    listarAtivas: listarEntregasAtivas,
+    listarVencendo: listarEntregasVencendo,
+    listarTodas: listarTodasEntregas,
+  },
 };
 
 const rpcHandler = new RPCHandler(router);

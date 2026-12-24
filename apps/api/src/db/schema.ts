@@ -1,4 +1,4 @@
-import { sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
 
 // ─── Catálogos configuráveis ───────────────────────────────
 export const cargos = sqliteTable("cargos", {
@@ -14,6 +14,53 @@ export const setores = sqliteTable("setores", {
 export const unidades = sqliteTable("unidades", {
   id: text("id").primaryKey(),
   nome: text("nome").notNull(),
+});
+
+// ─── Itens de EPI e fardamento ─────────────────────────────
+export const itens = sqliteTable("itens", {
+  id: text("id").primaryKey(),
+  nome: text("nome").notNull(),
+  tipo: text("tipo", { enum: ["epi", "fardamento"] }).notNull(),
+  categoria: text("categoria", {
+    enum: [
+      "cabeca",
+      "olhos",
+      "maos",
+      "pes",
+      "corpo",
+      "auditivo",
+      "respiratorio",
+      "camisa",
+      "calca",
+      "jaqueta",
+      "outros",
+    ],
+  }).notNull(),
+  ca: text("ca"),
+  caValidade: text("ca_validade"),
+  ativo: integer("ativo").notNull().default(1),
+  criadoEm: text("criado_em").notNull(),
+});
+
+// ─── Entregas de itens (EPI/fardamento) ────────────────────
+export const entregas = sqliteTable("entregas", {
+  id: text("id").primaryKey(),
+  colaboradorId: text("colaborador_id").notNull(),
+  itemId: text("item_id").notNull(),
+  quantidade: integer("quantidade").notNull().default(1),
+  dataEntrega: text("data_entrega").notNull(),
+  dataDevolucao: text("data_devolucao"),
+  motivoDevolucao: text("motivo_devolucao"),
+  observacao: text("observacao"),
+  criadoEm: text("criado_em").notNull(),
+});
+
+// ─── Requisitos por setor (criada agora, usada depois) ─────
+export const requisitosItens = sqliteTable("requisitos_itens", {
+  id: text("id").primaryKey(),
+  setorId: text("setor_id").notNull(),
+  itemId: text("item_id").notNull(),
+  obrigatorio: integer("obrigatorio").notNull().default(1),
 });
 
 // ─── Colaboradores ─────────────────────────────────────────
@@ -49,6 +96,8 @@ export const movimentacoes = sqliteTable("movimentacoes", {
       "mudanca_cargo",
       "transferencia",
       "demissao",
+      "entrega_item",
+      "devolucao_item",
     ],
   }).notNull(),
   data: text("data").notNull(),

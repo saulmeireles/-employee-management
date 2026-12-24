@@ -14,6 +14,7 @@ import {
   LineChart,
   Line,
 } from "recharts";
+import { AlertTriangle } from "lucide-react";
 import { client } from "../lib/rpc";
 
 export const Route = createFileRoute("/")({
@@ -28,6 +29,31 @@ const LABEL_GENERO: Record<string, string> = {
   masculino: "Masculino",
   outro: "Outro",
 };
+
+const LABEL_CATEGORIA: Record<string, string> = {
+  cabeca: "Cabeça",
+  olhos: "Olhos",
+  maos: "Mãos",
+  pes: "Pés",
+  corpo: "Corpo",
+  auditivo: "Auditivo",
+  respiratorio: "Respiratório",
+  camisa: "Camisa",
+  calca: "Calça",
+  jaqueta: "Jaqueta",
+  outros: "Outros",
+};
+
+function classificarCa(caValidade: string | null): "sem_ca" | "em_dia" | "vencendo" | "vencido" {
+  if (!caValidade) return "sem_ca";
+  const hoje = new Date().toISOString().slice(0, 10);
+  const limite = new Date();
+  limite.setDate(limite.getDate() + 30);
+  const limiteISO = limite.toISOString().slice(0, 10);
+  if (caValidade < hoje) return "vencido";
+  if (caValidade <= limiteISO) return "vencendo";
+  return "em_dia";
+}
 
 function Dashboard() {
   const { data: colaboradores, isLoading } = useQuery({
@@ -45,14 +71,17 @@ function Dashboard() {
     queryFn: () => client.setor.listar(),
   });
 
+  const { data: entregasAtivas } = useQuery({
+    queryKey: ["entregasAtivas"],
+    queryFn: () => client.entrega.listarAtivas(),
+  });
+
   if (isLoading) return <p className="text-slate-500">Carregando...</p>;
 
   const total = colaboradores?.length ?? 0;
   const ativos = colaboradores?.filter((c) => c.status === "ativo").length ?? 0;
-  const afastados =
-    colaboradores?.filter((c) => c.status === "afastado").length ?? 0;
-  const desligados =
-    colaboradores?.filter((c) => c.status === "desligado").length ?? 0;
+  const afastados = colaboradores?.filter((c) => c.status === "afastado").length ?? 0;
+  const desligados = colaboradores?.filter((c) => c.status === "desligado").length ?? 0;
 
   const dadosStatus = [
     { name: "Ativos", value: ativos },
@@ -92,28 +121,92 @@ function Dashboard() {
       }));
   })();
 
-  const cards = [
+  // Dados de EPI
+  const totalEntregasAtivas = entregasAtivas?.length ?? 0;
+  const caVencidos = (entregasAtivas ?? []).filter(
+    (e) => classificarCa(e.caValidade) === "vencido"
+  ).length;
+  const caVencendo = (entregasAtivas ?? []).filter(
+    (e) => classificarCa(e.caValidade) === "vencendo"
+  ).length;
+
+  const dadosCategoria = (() => {
+    const map = new Map<string, number>();
+    (entregasAtivas ?? []).forEach((e) => {
+      map.set(e.itemCategoria, (map.get(e.itemCategoria) ?? 0) + e.quantidade);
+    });
+    return Array.from(map.entries()).map(([cat, total]) => ({
+      nome: LABEL_CATEGORIA[cat] ?? cat,
+      total,
+    }));
+  })();
+
+  const cardsColaborador = [
     { label: "Total", valor: total, cor: "border-t-blue-500" },
     { label: "Ativos", valor: ativos, cor: "border-t-green-500" },
     { label: "Afastados", valor: afastados, cor: "border-t-yellow-500" },
     { label: "Desligados", valor: desligados, cor: "border-t-red-500" },
   ];
 
+  const cardsEpi = [
+    { label: "EPIs em posse", valor: totalEntregasAtivas, cor: "border-t-sky-500" },
+    { label: "CA vencidos", valor: caVencidos, cor: "border-t-red-500" },
+    { label: "CA vencendo (30d)", valor: caVencendo, cor: "border-t-yellow-500" },
+  ];
+
   return (
     <div className="space-y-6">
-      {/* Cards */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {cards.map((c) => (
-          <div
-            key={c.label}
-            className={`rounded-xl border border-slate-200 border-t-4 ${c.cor} bg-white p-5 shadow-sm`}
-          >
-            <p className="text-3xl font-bold text-slate-900">{c.valor}</p>
-            <p className="mt-1 text-xs font-medium uppercase tracking-wide text-slate-500">
-              {c.label}
-            </p>
-          </div>
-        ))}
+      {/* Alerta de CA vencido */}
+      {caVencidos > 0 && (
+        <div className="flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <AlertTriangle size={18} />
+          <span>
+            {caVencidos} item(ns) com CA vencido.{" "}
+            <Link to="/epis" className="font-semibold underline">
+              Ver detalhes
+            </Link>
+          </span>
+        </div>
+      )}
+
+      {/* Cards de colaboradores */}
+      <div>
+        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">
+          Colaboradores
+        </h2>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {cardsColaborador.map((c) => (
+            <div
+              key={c.label}
+              className={`rounded-xl border border-slate-200 border-t-4 ${c.cor} bg-white p-5 shadow-sm`}
+            >
+              <p className="text-3xl font-bold text-slate-900">{c.valor}</p>
+              <p className="mt-1 text-xs font-medium uppercase tracking-wide text-slate-500">
+                {c.label}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Cards de EPI */}
+      <div>
+        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">
+          EPIs e Fardamentos
+        </h2>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {cardsEpi.map((c) => (
+            <div
+              key={c.label}
+              className={`rounded-xl border border-slate-200 border-t-4 ${c.cor} bg-white p-5 shadow-sm`}
+            >
+              <p className="text-3xl font-bold text-slate-900">{c.valor}</p>
+              <p className="mt-1 text-xs font-medium uppercase tracking-wide text-slate-500">
+                {c.label}
+              </p>
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* Gráficos */}
@@ -127,13 +220,7 @@ function Dashboard() {
           ) : (
             <ResponsiveContainer width="100%" height={240}>
               <PieChart>
-                <Pie
-                  data={dadosStatus}
-                  dataKey="value"
-                  nameKey="name"
-                  outerRadius={85}
-                  label
-                >
+                <Pie data={dadosStatus} dataKey="value" nameKey="name" outerRadius={85} label>
                   {dadosStatus.map((_, i) => (
                     <Cell key={i} fill={CORES_STATUS[i % CORES_STATUS.length]} />
                   ))}
@@ -153,13 +240,7 @@ function Dashboard() {
           ) : (
             <ResponsiveContainer width="100%" height={240}>
               <PieChart>
-                <Pie
-                  data={dadosGenero}
-                  dataKey="value"
-                  nameKey="name"
-                  outerRadius={85}
-                  label
-                >
+                <Pie data={dadosGenero} dataKey="value" nameKey="name" outerRadius={85} label>
                   {dadosGenero.map((_, i) => (
                     <Cell key={i} fill={CORES_GENERO[i % CORES_GENERO.length]} />
                   ))}
@@ -170,7 +251,26 @@ function Dashboard() {
           )}
         </div>
 
-        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm lg:col-span-2">
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h3 className="mb-4 text-sm font-semibold text-slate-700">
+            Itens em posse por categoria
+          </h3>
+          {dadosCategoria.length === 0 ? (
+            <p className="py-16 text-center text-sm text-slate-400">Sem dados</p>
+          ) : (
+            <ResponsiveContainer width="100%" height={240}>
+              <BarChart data={dadosCategoria}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="nome" tick={{ fontSize: 12 }} />
+                <YAxis allowDecimals={false} />
+                <Tooltip />
+                <Bar dataKey="total" fill="#0ea5e9" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </div>
+
+        <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           <h3 className="mb-4 text-sm font-semibold text-slate-700">
             Colaboradores por setor
           </h3>
@@ -202,20 +302,8 @@ function Dashboard() {
                 <XAxis dataKey="mes" tick={{ fontSize: 12 }} />
                 <YAxis allowDecimals={false} />
                 <Tooltip />
-                <Line
-                  type="monotone"
-                  dataKey="admissao"
-                  stroke="#16a34a"
-                  strokeWidth={2}
-                  name="Admissões"
-                />
-                <Line
-                  type="monotone"
-                  dataKey="demissao"
-                  stroke="#dc2626"
-                  strokeWidth={2}
-                  name="Demissões"
-                />
+                <Line type="monotone" dataKey="admissao" stroke="#16a34a" strokeWidth={2} name="Admissões" />
+                <Line type="monotone" dataKey="demissao" stroke="#dc2626" strokeWidth={2} name="Demissões" />
               </LineChart>
             </ResponsiveContainer>
           )}
