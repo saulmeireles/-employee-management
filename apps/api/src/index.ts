@@ -48,6 +48,15 @@ import {
   removerRequisito,
 } from "./routers/requisito";
 
+import {
+  listarAsosPorColaborador,
+  listarTodosAsos,
+  registrarAso,
+  atualizarAso,
+  excluirAso,
+  listarAsosVencendo,
+} from "./routers/aso";
+
 import { cargos, setores, unidades } from "./db/schema";
 
 const app = new Hono();
@@ -107,6 +116,14 @@ const router = {
     definirDoSetor: definirRequisitosDoSetor,
     adicionar: adicionarRequisito,
     remover: removerRequisito,
+  },
+  aso: {
+    listarPorColaborador: listarAsosPorColaborador,
+    listarTodos: listarTodosAsos,
+    registrar: registrarAso,
+    atualizar: atualizarAso,
+    excluir: excluirAso,
+    listarVencendo: listarAsosVencendo,
   },
 };
 

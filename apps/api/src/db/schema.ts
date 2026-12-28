@@ -85,6 +85,29 @@ export const colaboradores = sqliteTable("colaboradores", {
   criadoEm: text("criado_em").notNull(),
 });
 
+// ─── ASO (Atestado de Saúde Ocupacional) ───────────────────
+export const asos = sqliteTable("asos", {
+  id: text("id").primaryKey(),
+  colaboradorId: text("colaborador_id").notNull(),
+  tipo: text("tipo", {
+    enum: [
+      "admissional",
+      "periodico",
+      "demissional",
+      "retorno_trabalho",
+      "mudanca_risco",
+    ],
+  }).notNull(),
+  dataEmissao: text("data_emissao").notNull(),
+  dataValidade: text("data_validade"),
+  resultado: text("resultado", {
+    enum: ["apto", "inapto", "apto_com_restricao"],
+  }).notNull(),
+  observacao: text("observacao"),
+  anexoUrl: text("anexo_url"),
+  criadoEm: text("criado_em").notNull(),
+});
+
 // ─── Movimentações (histórico) ─────────────────────────────
 export const movimentacoes = sqliteTable("movimentacoes", {
   id: text("id").primaryKey(),
@@ -99,6 +122,8 @@ export const movimentacoes = sqliteTable("movimentacoes", {
       "demissao",
       "entrega_item",
       "devolucao_item",
+      "aso_registrado",
+      "aso_atualizado",
     ],
   }).notNull(),
   data: text("data").notNull(),
