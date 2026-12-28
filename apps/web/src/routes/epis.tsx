@@ -1,12 +1,20 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Search, HardHat, AlertTriangle, Clock, CheckCircle2, Map } from "lucide-react";
+import {
+  Search,
+  HardHat,
+  AlertTriangle,
+  Clock,
+  CheckCircle2,
+  Map,
+} from "lucide-react";
 import type { CategoriaItem } from "@gestao/shared";
 import { client } from "../lib/rpc";
 import { getErrorMessage } from "../lib/errors";
 import {
   BonecoEpi,
+  type CategoriaHotspot,
   type StatusCategoria,
 } from "../components/BonecoEpi";
 
@@ -33,6 +41,27 @@ const labelCategoria: Record<string, string> = {
   outros: "Outros",
 };
 
+const labelHotspot: Record<CategoriaHotspot, string> = {
+  cabeca: "Cabeça",
+  olhos: "Olhos",
+  auditivo: "Auditivo",
+  respiratorio: "Respiratório",
+  corpo: "Tronco",
+  fardamento: "Fardamento",
+  maos: "Mãos",
+  pes: "Pés",
+};
+
+const CATEGORIAS_EPI: CategoriaItem[] = [
+  "cabeca",
+  "olhos",
+  "auditivo",
+  "respiratorio",
+  "corpo",
+  "maos",
+  "pes",
+];
+
 type StatusCa = "sem_ca" | "em_dia" | "vencendo" | "vencido";
 
 function classificarCa(caValidade: string | null): StatusCa {
@@ -46,6 +75,22 @@ function classificarCa(caValidade: string | null): StatusCa {
   return "em_dia";
 }
 
+function piorStatus(statuses: StatusCa[]): StatusCategoria {
+  if (statuses.length === 0) return "ausente";
+  const peso: Record<StatusCa, number> = {
+    vencido: 0,
+    vencendo: 1,
+    sem_ca: 2,
+    em_dia: 3,
+  };
+  const pior = [...statuses].sort((a, b) => peso[a] - peso[b])[0];
+  return pior === "vencido"
+    ? "vencido"
+    : pior === "vencendo"
+    ? "vencendo"
+    : "ok";
+}
+
 const badgeCa: Record<StatusCa, { label: string; classe: string }> = {
   sem_ca: { label: "Sem CA", classe: "bg-slate-100 text-slate-600" },
   em_dia: { label: "Em dia", classe: "bg-green-100 text-green-700" },
@@ -53,24 +98,17 @@ const badgeCa: Record<StatusCa, { label: string; classe: string }> = {
   vencido: { label: "Vencido", classe: "bg-red-100 text-red-700" },
 };
 
-const CATEGORIAS_COM_HOTSPOT: CategoriaItem[] = [
-  "cabeca",
-  "olhos",
-  "auditivo",
-  "respiratorio",
-  "corpo",
-  "maos",
-  "pes",
-];
-
 function EpisPage() {
   const [aba, setAba] = useState<"ativas" | "devolvidas">("ativas");
   const [busca, setBusca] = useState("");
-  const [filtroTipo, setFiltroTipo] = useState<"todos" | "epi" | "fardamento">("todos");
+  const [filtroTipo, setFiltroTipo] = useState<
+    "todos" | "epi" | "fardamento"
+  >("todos");
   const [filtroCa, setFiltroCa] = useState<"todos" | StatusCa>("todos");
+
   const [mostrarMapa, setMostrarMapa] = useState(false);
   const [colaboradorMapaId, setColaboradorMapaId] = useState("");
-  const [categoriaSel, setCategoriaSel] = useState<CategoriaItem | null>(null);
+  const [hotspotSel, setHotspotSel] = useState<CategoriaHotspot | null>(null);
 
   const {
     data: ativas,
@@ -123,40 +161,44 @@ function EpisPage() {
     [ativas, colaboradorMapaId]
   );
 
-  const statusPorCategoria = useMemo(() => {
-    const mapa: Partial<Record<CategoriaItem, StatusCategoria>> = {};
-    for (const cat of CATEGORIAS_COM_HOTSPOT) {
+  const statusPorHotspot = useMemo(() => {
+    const mapa: Partial<Record<CategoriaHotspot, StatusCategoria>> = {};
+
+    for (const cat of CATEGORIAS_EPI) {
       const doCat = entregasDoColabMapa.filter(
         (e) => e.itemCategoria === cat
       );
-      if (doCat.length === 0) {
-        mapa[cat] = "ausente";
-      } else {
-        const pior = doCat
-          .map((e) => classificarCa(e.caValidade))
-          .sort((a, b) => {
-            const peso: Record<StatusCa, number> = {
-              vencido: 0,
-              vencendo: 1,
-              sem_ca: 2,
-              em_dia: 3,
-            };
-            return peso[a] - peso[b];
-          })[0];
-        mapa[cat] =
-          pior === "vencido"
-            ? "vencido"
-            : pior === "vencendo"
-            ? "vencendo"
-            : "ok";
-      }
+      mapa[cat] = piorStatus(doCat.map((e) => classificarCa(e.caValidade)));
     }
+
+    const fard = entregasDoColabMapa.filter(
+      (e) =>
+        e.itemCategoria === "camisa" ||
+        e.itemCategoria === "calca" ||
+        e.itemCategoria === "jaqueta"
+    );
+    mapa["fardamento"] = piorStatus(
+      fard.map((e) => classificarCa(e.caValidade))
+    );
+
     return mapa;
   }, [entregasDoColabMapa]);
 
+  const itensDoHotspot = hotspotSel
+    ? entregasDoColabMapa.filter((e) => {
+        if (hotspotSel === "fardamento") {
+          return (
+            e.itemCategoria === "camisa" ||
+            e.itemCategoria === "calca" ||
+            e.itemCategoria === "jaqueta"
+          );
+        }
+        return e.itemCategoria === hotspotSel;
+      })
+    : [];
+
   if (isLoading) return <p className="text-slate-500">Carregando...</p>;
-  if (error)
-    return <p className="text-red-600">Erro: {getErrorMessage(error)}</p>;
+  if (error) return <p className="text-red-600">Erro: {getErrorMessage(error)}</p>;
 
   const totalAtivas = ativas?.length ?? 0;
   const vencidos = (ativas ?? []).filter(
@@ -170,19 +212,22 @@ function EpisPage() {
     { label: "Em posse", valor: totalAtivas, icon: HardHat, cor: "text-blue-600" },
     { label: "CA vencido", valor: vencidos, icon: AlertTriangle, cor: "text-red-600" },
     { label: "CA vencendo", valor: vencendo, icon: Clock, cor: "text-yellow-600" },
-    { label: "Devolvidos", valor: devolvidas.length, icon: CheckCircle2, cor: "text-green-600" },
+    {
+      label: "Devolvidos",
+      valor: devolvidas.length,
+      icon: CheckCircle2,
+      cor: "text-green-600",
+    },
   ];
-
-  const listaDoMapa = categoriaSel
-    ? entregasDoColabMapa.filter((e) => e.itemCategoria === categoriaSel)
-    : [];
 
   return (
     <div className="space-y-5">
       {/* Cabeçalho */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-slate-900">EPIs e Fardamentos</h1>
+          <h1 className="text-xl font-bold text-slate-900">
+            EPIs e Fardamentos
+          </h1>
           <p className="text-sm text-slate-500">
             Acompanhe itens em posse, validade de CA e devoluções.
           </p>
@@ -207,7 +252,7 @@ function EpisPage() {
               value={colaboradorMapaId}
               onChange={(e) => {
                 setColaboradorMapaId(e.target.value);
-                setCategoriaSel(null);
+                setHotspotSel(null);
               }}
               className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
             >
@@ -225,35 +270,38 @@ function EpisPage() {
               Selecione um colaborador para visualizar o mapa de EPIs.
             </p>
           ) : (
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-[280px_1fr]">
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-[340px_1fr]">
               <BonecoEpi
-                statusPorCategoria={statusPorCategoria}
-                categoriaSelecionada={categoriaSel}
-                onSelecionarCategoria={(cat) =>
-                  setCategoriaSel((atual) => (atual === cat ? null : cat))
+                statusPorHotspot={statusPorHotspot}
+                hotspotSelecionado={hotspotSel}
+                onSelecionarHotspot={(h) =>
+                  setHotspotSel((atual) => (atual === h ? null : h))
                 }
               />
 
               <div>
                 <h3 className="mb-2 text-sm font-semibold text-slate-800">
-                  {categoriaSel
-                    ? `Categoria: ${labelCategoria[categoriaSel] ?? categoriaSel}`
+                  {hotspotSel
+                    ? `Categoria: ${labelHotspot[hotspotSel]}`
                     : "Clique em um ponto do boneco para ver os itens daquela categoria"}
                 </h3>
 
-                {categoriaSel && listaDoMapa.length === 0 && (
+                {hotspotSel && itensDoHotspot.length === 0 && (
                   <p className="text-sm text-slate-500">
                     Nenhum item desta categoria em posse.
                   </p>
                 )}
 
-                {categoriaSel && listaDoMapa.length > 0 && (
+                {hotspotSel && itensDoHotspot.length > 0 && (
                   <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200">
-                    {listaDoMapa.map((e) => {
+                    {itensDoHotspot.map((e) => {
                       const st = classificarCa(e.caValidade);
                       const bd = badgeCa[st];
                       return (
-                        <li key={e.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+                        <li
+                          key={e.id}
+                          className="flex items-center justify-between gap-3 px-3 py-2 text-sm"
+                        >
                           <span className="font-medium text-slate-800">
                             {e.itemNome}
                           </span>
