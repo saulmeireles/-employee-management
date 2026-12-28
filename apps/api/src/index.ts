@@ -40,6 +40,14 @@ import {
   listarTodasEntregas,
 } from "./routers/entrega";
 
+import {
+  listarRequisitosPorSetor,
+  listarTodosRequisitos,
+  definirRequisitosDoSetor,
+  adicionarRequisito,
+  removerRequisito,
+} from "./routers/requisito";
+
 import { cargos, setores, unidades } from "./db/schema";
 
 const app = new Hono();
@@ -92,6 +100,13 @@ const router = {
     listarAtivas: listarEntregasAtivas,
     listarVencendo: listarEntregasVencendo,
     listarTodas: listarTodasEntregas,
+  },
+  requisito: {
+    listarPorSetor: listarRequisitosPorSetor,
+    listarTodos: listarTodosRequisitos,
+    definirDoSetor: definirRequisitosDoSetor,
+    adicionar: adicionarRequisito,
+    remover: removerRequisito,
   },
 };
 

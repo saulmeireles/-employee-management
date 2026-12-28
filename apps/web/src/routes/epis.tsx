@@ -62,6 +62,8 @@ const CATEGORIAS_EPI: CategoriaItem[] = [
   "pes",
 ];
 
+const CATEGORIAS_FARDAMENTO: CategoriaItem[] = ["camisa", "calca", "jaqueta"];
+
 type StatusCa = "sem_ca" | "em_dia" | "vencendo" | "vencido";
 
 function classificarCa(caValidade: string | null): StatusCa {
@@ -75,8 +77,8 @@ function classificarCa(caValidade: string | null): StatusCa {
   return "em_dia";
 }
 
-function piorStatus(statuses: StatusCa[]): StatusCategoria {
-  if (statuses.length === 0) return "ausente";
+function piorStatus(statuses: StatusCa[]): "ok" | "vencendo" | "vencido" {
+  if (statuses.length === 0) return "ok";
   const peso: Record<StatusCa, number> = {
     vencido: 0,
     vencendo: 1,
@@ -133,6 +135,20 @@ function EpisPage() {
     queryFn: () => client.colaborador.listar(),
   });
 
+  const { data: itens } = useQuery({
+    queryKey: ["itens"],
+    queryFn: () => client.item.listar(),
+  });
+
+  const colaboradorSel = colaboradores?.find((c) => c.id === colaboradorMapaId);
+
+  const { data: requisitosSetor } = useQuery({
+    queryKey: ["requisitos", colaboradorSel?.setorId],
+    queryFn: () =>
+      client.requisito.listarPorSetor({ setorId: colaboradorSel!.setorId }),
+    enabled: !!colaboradorSel,
+  });
+
   const devolvidas = useMemo(
     () => (todas ?? []).filter((e) => !!e.dataDevolucao),
     [todas]
@@ -161,37 +177,48 @@ function EpisPage() {
     [ativas, colaboradorMapaId]
   );
 
+  const categoriasObrigatorias = useMemo(() => {
+    const set = new Set<CategoriaItem>();
+    (requisitosSetor ?? []).forEach((r) => {
+      const item = itens?.find((i) => i.id === r.itemId);
+      if (item) set.add(item.categoria);
+    });
+    return set;
+  }, [requisitosSetor, itens]);
+
   const statusPorHotspot = useMemo(() => {
     const mapa: Partial<Record<CategoriaHotspot, StatusCategoria>> = {};
 
     for (const cat of CATEGORIAS_EPI) {
-      const doCat = entregasDoColabMapa.filter(
-        (e) => e.itemCategoria === cat
-      );
-      mapa[cat] = piorStatus(doCat.map((e) => classificarCa(e.caValidade)));
+      const doCat = entregasDoColabMapa.filter((e) => e.itemCategoria === cat);
+      if (doCat.length > 0) {
+        mapa[cat] = piorStatus(doCat.map((e) => classificarCa(e.caValidade)));
+      } else {
+        mapa[cat] = categoriasObrigatorias.has(cat) ? "ausente" : "sem_dado";
+      }
     }
 
-    const fard = entregasDoColabMapa.filter(
-      (e) =>
-        e.itemCategoria === "camisa" ||
-        e.itemCategoria === "calca" ||
-        e.itemCategoria === "jaqueta"
+    const fard = entregasDoColabMapa.filter((e) =>
+      CATEGORIAS_FARDAMENTO.includes(e.itemCategoria as CategoriaItem)
     );
-    mapa["fardamento"] = piorStatus(
-      fard.map((e) => classificarCa(e.caValidade))
-    );
+    if (fard.length > 0) {
+      mapa["fardamento"] = piorStatus(
+        fard.map((e) => classificarCa(e.caValidade))
+      );
+    } else {
+      const obrigFard = CATEGORIAS_FARDAMENTO.some((c) =>
+        categoriasObrigatorias.has(c)
+      );
+      mapa["fardamento"] = obrigFard ? "ausente" : "sem_dado";
+    }
 
     return mapa;
-  }, [entregasDoColabMapa]);
+  }, [entregasDoColabMapa, categoriasObrigatorias]);
 
   const itensDoHotspot = hotspotSel
     ? entregasDoColabMapa.filter((e) => {
         if (hotspotSel === "fardamento") {
-          return (
-            e.itemCategoria === "camisa" ||
-            e.itemCategoria === "calca" ||
-            e.itemCategoria === "jaqueta"
-          );
+          return CATEGORIAS_FARDAMENTO.includes(e.itemCategoria as CategoriaItem);
         }
         return e.itemCategoria === hotspotSel;
       })
@@ -212,17 +239,11 @@ function EpisPage() {
     { label: "Em posse", valor: totalAtivas, icon: HardHat, cor: "text-blue-600" },
     { label: "CA vencido", valor: vencidos, icon: AlertTriangle, cor: "text-red-600" },
     { label: "CA vencendo", valor: vencendo, icon: Clock, cor: "text-yellow-600" },
-    {
-      label: "Devolvidos",
-      valor: devolvidas.length,
-      icon: CheckCircle2,
-      cor: "text-green-600",
-    },
+    { label: "Devolvidos", valor: devolvidas.length, icon: CheckCircle2, cor: "text-green-600" },
   ];
 
   return (
     <div className="space-y-5">
-      {/* Cabeçalho */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-900">
@@ -241,7 +262,6 @@ function EpisPage() {
         </button>
       </div>
 
-      {/* Painel do mapa (boneco 2D) */}
       {mostrarMapa && (
         <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="mb-4 flex flex-wrap items-center gap-3">
@@ -322,7 +342,6 @@ function EpisPage() {
         </div>
       )}
 
-      {/* Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {cards.map((c) => {
           const Icon = c.icon;
@@ -343,7 +362,6 @@ function EpisPage() {
         })}
       </div>
 
-      {/* Abas */}
       <div className="flex gap-2">
         <button
           onClick={() => setAba("ativas")}
@@ -367,7 +385,6 @@ function EpisPage() {
         </button>
       </div>
 
-      {/* Filtros */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_180px_180px]">
         <div className="relative">
           <Search
@@ -407,7 +424,6 @@ function EpisPage() {
         </select>
       </div>
 
-      {/* Lista */}
       <div className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         {listaFiltrada.map((e) => {
           const statusCa = classificarCa(e.caValidade);

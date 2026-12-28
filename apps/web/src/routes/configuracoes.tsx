@@ -3,12 +3,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { client } from "../lib/rpc";
 import { CatalogoManager } from "../components/CatalogoManager";
 import { ItemManager } from "../components/ItemManager";
+import { RequisitosManager } from "../components/RequisitosManager";
 
 export const Route = createFileRoute("/configuracoes")({
   component: Configuracoes,
 });
 
-type Aba = "cargos" | "setores" | "unidades" | "itens";
+type Aba = "cargos" | "setores" | "unidades" | "itens" | "requisitos";
 
 function Configuracoes() {
   const [aba, setAba] = useState<Aba>("cargos");
@@ -18,6 +19,7 @@ function Configuracoes() {
     { id: "setores", label: "Setores" },
     { id: "unidades", label: "Unidades" },
     { id: "itens", label: "Itens (EPI/Fardamento)" },
+    { id: "requisitos", label: "Obrigatórios por setor" },
   ];
 
   return (
@@ -56,6 +58,7 @@ function Configuracoes() {
           <CatalogoManager titulo="Unidades" queryKey="unidades" api={client.unidade} />
         )}
         {aba === "itens" && <ItemManager />}
+        {aba === "requisitos" && <RequisitosManager />}
       </div>
     </div>
   );
