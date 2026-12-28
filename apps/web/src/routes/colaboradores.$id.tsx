@@ -12,13 +12,14 @@ import {
   Pencil,
   PackagePlus,
   RotateCcw,
+  AlertTriangle,
+  CheckCircle2,
 } from "lucide-react";
 import {
   colaboradorUpdateSchema,
   type ColaboradorUpdateInput,
   type StatusColaborador,
   type TipoMovimentacao,
-  type TipoItem,
   type CategoriaItem,
 } from "@gestao/shared";
 import { client } from "../lib/rpc";
@@ -124,6 +125,13 @@ function DetalheColaborador() {
     queryFn: () => client.unidade.listar(),
   });
 
+  const { data: requisitosSetor } = useQuery({
+    queryKey: ["requisitos", colaborador?.setorId],
+    queryFn: () =>
+      client.requisito.listarPorSetor({ setorId: colaborador!.setorId }),
+    enabled: !!colaborador,
+  });
+
   const invalidar = () => {
     queryClient.invalidateQueries({ queryKey: ["colaborador", id] });
     queryClient.invalidateQueries({ queryKey: ["colaboradores"] });
@@ -151,6 +159,16 @@ function DetalheColaborador() {
 
   const entregasAtivas = entregas?.filter((e) => !e.dataDevolucao) ?? [];
   const entregasDevolvidas = entregas?.filter((e) => e.dataDevolucao) ?? [];
+
+  // Obrigatórios do setor x itens em posse
+  const itensObrigatorios = (requisitosSetor ?? [])
+    .map((r) => itens?.find((i) => i.id === r.itemId))
+    .filter((i): i is NonNullable<typeof i> => !!i && i.ativo === 1);
+
+  const idsEmPosse = new Set(entregasAtivas.map((e) => e.itemId));
+  const obrigatoriosPendentes = itensObrigatorios.filter(
+    (i) => !idsEmPosse.has(i.id)
+  );
 
   return (
     <div className="space-y-5">
@@ -330,6 +348,43 @@ function DetalheColaborador() {
           </p>
         )}
 
+        {/* Bloco de obrigatórios do setor */}
+        {itensObrigatorios.length > 0 && (
+          <div
+            className={`rounded-lg border p-3 text-sm ${
+              obrigatoriosPendentes.length === 0
+                ? "border-green-200 bg-green-50 text-green-800"
+                : "border-red-200 bg-red-50 text-red-800"
+            }`}
+          >
+            {obrigatoriosPendentes.length === 0 ? (
+              <p className="flex items-center gap-2 font-medium">
+                <CheckCircle2 size={16} />
+                Em conformidade com os itens obrigatórios do setor.
+              </p>
+            ) : (
+              <>
+                <p className="flex items-center gap-2 font-medium">
+                  <AlertTriangle size={16} />
+                  Itens obrigatórios do setor pendentes (
+                  {obrigatoriosPendentes.length}):
+                </p>
+                <ul className="mt-1 list-inside list-disc pl-1">
+                  {obrigatoriosPendentes.map((i) => (
+                    <li key={i.id}>
+                      {i.nome}{" "}
+                      <span className="text-xs opacity-70">
+                        ({labelTipoItem[i.tipo] ?? i.tipo} ·{" "}
+                        {labelCategoria[i.categoria] ?? i.categoria})
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        )}
+
         {entregando && (
           <FormularioEntrega
             colaboradorId={id}
@@ -364,9 +419,7 @@ function DetalheColaborador() {
                   <span className="text-xs text-slate-500">
                     Entrega: {e.dataEntrega}
                   </span>
-                  {e.caValidade && (
-                    <StatusCa caValidade={e.caValidade} />
-                  )}
+                  {e.caValidade && <StatusCa caValidade={e.caValidade} />}
                   <button
                     onClick={() =>
                       setDevolvendoId(devolvendoId === e.id ? null : e.id)
@@ -482,7 +535,9 @@ function StatusCa({ caValidade }: { caValidade: string }) {
   }
 
   return (
-    <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${classe}`}>
+    <span
+      className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${classe}`}
+    >
       {texto}
     </span>
   );
