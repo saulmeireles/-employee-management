@@ -13,6 +13,9 @@ import type {
   Entrega,
   EntregaInput,
   EntregaDevolucaoInput,
+  Aso,
+  AsoInput,
+  AsoUpdateInput,
 } from "@gestao/shared";
 
 export interface RequisitoItem {
@@ -21,6 +24,11 @@ export interface RequisitoItem {
   itemId: string;
   obrigatorio: number;
 }
+
+export type AsoDetalhado = Aso & {
+  colaboradorNome: string;
+  colaboradorMatricula: string;
+};
 
 export interface AppRouter {
   colaborador: {
@@ -145,12 +153,17 @@ export interface AppRouter {
   requisito: {
     listarPorSetor: (input: { setorId: string }) => Promise<RequisitoItem[]>;
     listarTodos: () => Promise<RequisitoItem[]>;
-    definirDoSetor: (input: {
-      setorId: string;
-      itemIds: string[];
-    }) => Promise<RequisitoItem[]>;
+    definirDoSetor: (input: { setorId: string; itemIds: string[] }) => Promise<RequisitoItem[]>;
     adicionar: (input: { setorId: string; itemId: string }) => Promise<RequisitoItem>;
     remover: (input: { id: string }) => Promise<{ sucesso: boolean }>;
+  };
+  aso: {
+    listarPorColaborador: (input: { colaboradorId: string }) => Promise<AsoDetalhado[]>;
+    listarTodos: () => Promise<AsoDetalhado[]>;
+    registrar: (input: AsoInput) => Promise<AsoDetalhado>;
+    atualizar: (input: AsoUpdateInput & { id: string }) => Promise<AsoDetalhado>;
+    excluir: (input: { id: string }) => Promise<{ sucesso: boolean }>;
+    listarVencendo: (input?: { dias: number }) => Promise<AsoDetalhado[]>;
   };
 }
 

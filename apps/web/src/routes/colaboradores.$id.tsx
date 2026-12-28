@@ -1,4 +1,3 @@
-import { formatarData } from "../lib/format";
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -15,6 +14,9 @@ import {
   RotateCcw,
   AlertTriangle,
   CheckCircle2,
+  FilePlus,
+  FileText,
+  Trash2,
 } from "lucide-react";
 import {
   colaboradorUpdateSchema,
@@ -22,9 +24,12 @@ import {
   type StatusColaborador,
   type TipoMovimentacao,
   type CategoriaItem,
+  type TipoAso,
+  type ResultadoAso,
 } from "@gestao/shared";
 import { client } from "../lib/rpc";
 import { getErrorMessage } from "../lib/errors";
+import { formatarData } from "../lib/format";
 
 export const Route = createFileRoute("/colaboradores/$id")({
   component: DetalheColaborador,
@@ -78,6 +83,28 @@ const labelMovimentacao: Record<TipoMovimentacao, string> = {
   demissao: "Demissão",
   entrega_item: "Entrega de item",
   devolucao_item: "Devolução de item",
+  aso_registrado: "ASO registrado",
+  aso_atualizado: "ASO atualizado",
+};
+
+const labelTipoAso: Record<TipoAso, string> = {
+  admissional: "Admissional",
+  periodico: "Periódico",
+  demissional: "Demissional",
+  retorno_trabalho: "Retorno ao trabalho",
+  mudanca_risco: "Mudança de risco",
+};
+
+const labelResultadoAso: Record<ResultadoAso, string> = {
+  apto: "Apto",
+  inapto: "Inapto",
+  apto_com_restricao: "Apto com restrição",
+};
+
+const badgeResultadoAso: Record<ResultadoAso, string> = {
+  apto: "bg-green-100 text-green-700",
+  inapto: "bg-red-100 text-red-700",
+  apto_com_restricao: "bg-yellow-100 text-yellow-700",
 };
 
 function DetalheColaborador() {
@@ -87,6 +114,8 @@ function DetalheColaborador() {
   const [editando, setEditando] = useState(false);
   const [entregando, setEntregando] = useState(false);
   const [devolvendoId, setDevolvendoId] = useState<string | null>(null);
+  const [registrandoAso, setRegistrandoAso] = useState(false);
+  const [editandoAsoId, setEditandoAsoId] = useState<string | null>(null);
 
   const {
     data: colaborador,
@@ -106,6 +135,11 @@ function DetalheColaborador() {
   const { data: entregas, error: entregasError } = useQuery({
     queryKey: ["entregas", id],
     queryFn: () => client.entrega.listarPorColaborador({ colaboradorId: id }),
+  });
+
+  const { data: asos, error: asosError } = useQuery({
+    queryKey: ["asos", id],
+    queryFn: () => client.aso.listarPorColaborador({ colaboradorId: id }),
   });
 
   const { data: itens } = useQuery({
@@ -138,6 +172,7 @@ function DetalheColaborador() {
     queryClient.invalidateQueries({ queryKey: ["colaboradores"] });
     queryClient.invalidateQueries({ queryKey: ["movimentacoes", id] });
     queryClient.invalidateQueries({ queryKey: ["entregas", id] });
+    queryClient.invalidateQueries({ queryKey: ["asos", id] });
   };
 
   if (isLoading) return <p className="text-slate-500">Carregando...</p>;
@@ -161,7 +196,6 @@ function DetalheColaborador() {
   const entregasAtivas = entregas?.filter((e) => !e.dataDevolucao) ?? [];
   const entregasDevolvidas = entregas?.filter((e) => e.dataDevolucao) ?? [];
 
-  // Obrigatórios do setor x itens em posse
   const itensObrigatorios = (requisitosSetor ?? [])
     .map((r) => itens?.find((i) => i.id === r.itemId))
     .filter((i): i is NonNullable<typeof i> => !!i && i.ativo === 1);
@@ -216,7 +250,8 @@ function DetalheColaborador() {
             <div className="mt-4 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
               <p className="flex items-center gap-2 text-slate-700">
                 <Calendar size={15} className="text-slate-400" />
-                Nasc.: {formatarData(colaborador.dataNascimento)} ({colaborador.idade} anos)
+                Nasc.: {formatarData(colaborador.dataNascimento)} (
+                {colaborador.idade} anos)
               </p>
               <p className="flex items-center gap-2 text-slate-700">
                 <User size={15} className="text-slate-400" />
@@ -349,7 +384,6 @@ function DetalheColaborador() {
           </p>
         )}
 
-        {/* Bloco de obrigatórios do setor */}
         {itensObrigatorios.length > 0 && (
           <div
             className={`rounded-lg border p-3 text-sm ${
@@ -420,6 +454,11 @@ function DetalheColaborador() {
                   <span className="text-xs text-slate-500">
                     Entrega: {formatarData(e.dataEntrega)}
                   </span>
+                  {e.dataValidade && (
+                    <span className="text-xs text-slate-500">
+                      Validade: {formatarData(e.dataValidade)}
+                    </span>
+                  )}
                   {e.caValidade && <StatusCa caValidade={e.caValidade} />}
                   <button
                     onClick={() =>
@@ -464,7 +503,8 @@ function DetalheColaborador() {
                   </span>
                   <span className="text-xs">Qtd: {e.quantidade}</span>
                   <span className="text-xs">
-                    Entregue em {formatarData(e.dataEntrega)} · Devolvido em {formatarData(e.dataDevolucao)}
+                    Entregue em {formatarData(e.dataEntrega)} · Devolvido em{" "}
+                    {formatarData(e.dataDevolucao)}
                   </span>
                   {e.motivoDevolucao && (
                     <span className="text-xs">— {e.motivoDevolucao}</span>
@@ -473,6 +513,129 @@ function DetalheColaborador() {
               ))}
             </ul>
           </div>
+        )}
+      </div>
+
+      {/* Documentos / ASO */}
+      <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-base font-semibold text-slate-800">
+            Documentos / ASO
+          </h2>
+          <button
+            onClick={() => {
+              setRegistrandoAso((v) => !v);
+              setEditandoAsoId(null);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+          >
+            <FilePlus size={16} />
+            {registrandoAso ? "Fechar" : "Registrar ASO"}
+          </button>
+        </div>
+
+        {asosError && (
+          <p className="text-sm text-red-600">
+            Erro ao carregar ASOs: {getErrorMessage(asosError)}
+          </p>
+        )}
+
+        {registrandoAso && (
+          <FormularioAso
+            colaboradorId={id}
+            onSucesso={() => {
+              invalidar();
+              setRegistrandoAso(false);
+            }}
+            onCancelar={() => setRegistrandoAso(false)}
+          />
+        )}
+
+        {asos && asos.length === 0 && (
+          <p className="text-sm text-slate-400">
+            Nenhum ASO registrado.
+          </p>
+        )}
+
+        {asos && asos.length > 0 && (
+          <ul className="divide-y divide-slate-200">
+            {asos.map((a) => {
+              const emEdicao = editandoAsoId === a.id;
+              return (
+                <li key={a.id} className="py-3 text-sm">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <FileText size={16} className="text-slate-400" />
+                    <span className="font-medium text-slate-800">
+                      ASO {labelTipoAso[a.tipo]}
+                    </span>
+                    <span className="text-xs text-slate-500">
+                      Emissão: {formatarData(a.dataEmissao)}
+                    </span>
+                    {a.dataValidade && (
+                      <StatusValidade dataValidade={a.dataValidade} />
+                    )}
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-xs font-medium ${badgeResultadoAso[a.resultado]}`}
+                    >
+                      {labelResultadoAso[a.resultado]}
+                    </span>
+                    <div className="ml-auto flex gap-1">
+                      <button
+                        onClick={() =>
+                          setEditandoAsoId(emEdicao ? null : a.id)
+                        }
+                        className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-200"
+                      >
+                        <Pencil size={13} />
+                        {emEdicao ? "Fechar" : "Editar"}
+                      </button>
+                      <button
+                        onClick={() => {
+                          if (window.confirm("Excluir este ASO?")) {
+                            client.aso.excluir({ id: a.id }).then(() => invalidar());
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 rounded-md bg-red-50 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-100"
+                      >
+                        <Trash2 size={13} />
+                        Excluir
+                      </button>
+                    </div>
+                  </div>
+
+                  {a.observacao && (
+                    <p className="ml-7 mt-1 text-xs text-slate-500">
+                      {a.observacao}
+                    </p>
+                  )}
+                  {a.anexoUrl && (
+                    <p className="ml-7 mt-1 text-xs">
+                      <a
+                        href={a.anexoUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-blue-600 hover:underline"
+                      >
+                        Ver anexo (PDF)
+                      </a>
+                    </p>
+                  )}
+
+                  {emEdicao && (
+                    <FormularioAso
+                      colaboradorId={id}
+                      asoEditando={a}
+                      onSucesso={() => {
+                        invalidar();
+                        setEditandoAsoId(null);
+                      }}
+                      onCancelar={() => setEditandoAsoId(null)}
+                    />
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         )}
       </div>
 
@@ -517,7 +680,7 @@ function DetalheColaborador() {
   );
 }
 
-// ─── Status do CA (validade) ───────────────────────────────
+// ─── Status de CA ──────────────────────────────────────────
 function StatusCa({ caValidade }: { caValidade: string }) {
   const hoje = new Date().toISOString().slice(0, 10);
   const em30dias = new Date();
@@ -544,9 +707,36 @@ function StatusCa({ caValidade }: { caValidade: string }) {
   );
 }
 
-// ─── Renderização amigável do campo `detalhes` ─────────────
+// ─── Status de validade de ASO ─────────────────────────────
+function StatusValidade({ dataValidade }: { dataValidade: string }) {
+  const hoje = new Date().toISOString().slice(0, 10);
+  const em30dias = new Date();
+  em30dias.setDate(em30dias.getDate() + 30);
+  const limite = em30dias.toISOString().slice(0, 10);
+
+  let classe = "bg-green-100 text-green-700";
+  let texto = `Validade ${formatarData(dataValidade)}`;
+
+  if (dataValidade < hoje) {
+    classe = "bg-red-100 text-red-700";
+    texto = `Vencido (${formatarData(dataValidade)})`;
+  } else if (dataValidade <= limite) {
+    classe = "bg-yellow-100 text-yellow-700";
+    texto = `Vence em breve (${formatarData(dataValidade)})`;
+  }
+
+  return (
+    <span
+      className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${classe}`}
+    >
+      {texto}
+    </span>
+  );
+}
+
+// ─── Detalhes de movimentação ──────────────────────────────
 function DetalhesMovimentacao({ detalhes }: { detalhes: string }) {
-  let parsed: Record<string, string | number> | null = null;
+  let parsed: Record<string, string | number | null> | null = null;
   try {
     parsed = JSON.parse(detalhes);
   } catch {
@@ -571,6 +761,17 @@ function DetalhesMovimentacao({ detalhes }: { detalhes: string }) {
     const qtd = parsed.quantidade ? ` × ${parsed.quantidade}` : "";
     partes.push(`${parsed.itemNome}${qtd}`);
   }
+  if (parsed.tipo && parsed.resultado) {
+    partes.push(
+      `ASO ${labelTipoAso[parsed.tipo as TipoAso] ?? parsed.tipo} · ${
+        labelResultadoAso[parsed.resultado as ResultadoAso] ?? parsed.resultado
+      }${
+        parsed.dataValidade
+          ? ` · validade ${formatarData(String(parsed.dataValidade))}`
+          : ""
+      }`
+    );
+  }
 
   if (partes.length === 0) return null;
 
@@ -578,6 +779,188 @@ function DetalhesMovimentacao({ detalhes }: { detalhes: string }) {
     <p className="ml-[108px] mt-1 text-xs text-slate-500">
       {partes.join(" · ")}
     </p>
+  );
+}
+
+// ─── Formulário de ASO (registrar/editar) ──────────────────
+function FormularioAso({
+  colaboradorId,
+  asoEditando,
+  onSucesso,
+  onCancelar,
+}: {
+  colaboradorId: string;
+  asoEditando?: {
+    id: string;
+    tipo: TipoAso;
+    dataEmissao: string;
+    dataValidade: string | null;
+    resultado: ResultadoAso;
+    observacao: string | null;
+    anexoUrl: string | null;
+  };
+  onSucesso: () => void;
+  onCancelar: () => void;
+}) {
+  const [tipo, setTipo] = useState<TipoAso>(asoEditando?.tipo ?? "periodico");
+  const [dataEmissao, setDataEmissao] = useState(
+    asoEditando?.dataEmissao ?? new Date().toISOString().split("T")[0]
+  );
+  const [dataValidade, setDataValidade] = useState(
+    asoEditando?.dataValidade ?? ""
+  );
+  const [resultado, setResultado] = useState<ResultadoAso>(
+    asoEditando?.resultado ?? "apto"
+  );
+  const [observacao, setObservacao] = useState(asoEditando?.observacao ?? "");
+  const [anexoUrl, setAnexoUrl] = useState(asoEditando?.anexoUrl ?? "");
+
+  const mutation = useMutation({
+    mutationFn: () => {
+      const payload = {
+        tipo,
+        dataEmissao,
+        dataValidade: dataValidade || undefined,
+        resultado,
+        observacao: observacao.trim() || undefined,
+        anexoUrl: anexoUrl.trim() || undefined,
+      };
+      if (asoEditando) {
+        return client.aso.atualizar({ id: asoEditando.id, ...payload });
+      }
+      return client.aso.registrar({ colaboradorId, ...payload });
+    },
+    onSuccess: onSucesso,
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    mutation.mutate();
+  };
+
+  const inputClass =
+    "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20";
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="mt-3 space-y-4 rounded-lg border border-slate-200 bg-slate-50 p-4"
+    >
+      <h3 className="text-sm font-semibold text-slate-800">
+        {asoEditando ? "Editar ASO" : "Registrar ASO"}
+      </h3>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-medium text-slate-600">Tipo</label>
+          <select
+            value={tipo}
+            onChange={(e) => setTipo(e.target.value as TipoAso)}
+            className={inputClass}
+          >
+            {(Object.keys(labelTipoAso) as TipoAso[]).map((t) => (
+              <option key={t} value={t}>
+                {labelTipoAso[t]}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-medium text-slate-600">
+            Resultado
+          </label>
+          <select
+            value={resultado}
+            onChange={(e) => setResultado(e.target.value as ResultadoAso)}
+            className={inputClass}
+          >
+            {(Object.keys(labelResultadoAso) as ResultadoAso[]).map((r) => (
+              <option key={r} value={r}>
+                {labelResultadoAso[r]}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-medium text-slate-600">
+            Data de emissão
+          </label>
+          <input
+            type="date"
+            value={dataEmissao}
+            onChange={(e) => setDataEmissao(e.target.value)}
+            required
+            className={inputClass}
+          />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-medium text-slate-600">
+            Validade (opcional)
+          </label>
+          <input
+            type="date"
+            min={dataEmissao}
+            value={dataValidade}
+            onChange={(e) => setDataValidade(e.target.value)}
+            className={inputClass}
+          />
+        </div>
+
+        <div className="flex flex-col gap-1 sm:col-span-2">
+          <label className="text-xs font-medium text-slate-600">
+            Observação (opcional)
+          </label>
+          <input
+            value={observacao}
+            onChange={(e) => setObservacao(e.target.value)}
+            placeholder="Ex.: restrição para esforço físico..."
+            className={inputClass}
+          />
+        </div>
+
+        <div className="flex flex-col gap-1 sm:col-span-2">
+          <label className="text-xs font-medium text-slate-600">
+            URL do anexo (PDF, opcional)
+          </label>
+          <input
+            value={anexoUrl}
+            onChange={(e) => setAnexoUrl(e.target.value)}
+            placeholder="https://..."
+            className={inputClass}
+          />
+        </div>
+      </div>
+
+      {mutation.error && (
+        <p className="text-sm text-red-600">
+          {getErrorMessage(mutation.error)}
+        </p>
+      )}
+
+      <div className="flex justify-end gap-2">
+        <button
+          type="button"
+          onClick={onCancelar}
+          className="rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+        >
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          disabled={mutation.isPending}
+          className="rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+        >
+          {mutation.isPending
+            ? "Salvando..."
+            : asoEditando
+            ? "Salvar alterações"
+            : "Registrar ASO"}
+        </button>
+      </div>
+    </form>
   );
 }
 

@@ -11,12 +11,12 @@ export const Route = createRootRoute({
   component: RootLayout,
 });
 
-
 const titulosRotas: Record<string, string> = {
   "/": "Dashboard",
   "/colaboradores": "Colaboradores",
   "/colaboradores/novo": "Nova Admissão",
   "/epis": "EPIs e Fardamentos",
+  "/documentos": "Documentos / ASO",
   "/relatorios": "Relatórios",
   "/configuracoes": "Configurações",
 };
@@ -36,7 +36,6 @@ function RootLayout() {
       <Sidebar aberta={menuAberto} onFechar={() => setMenuAberto(false)} />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Topbar */}
         <header className="flex h-14 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 md:px-6">
           <div className="flex items-center gap-3">
             <button
@@ -59,7 +58,6 @@ function RootLayout() {
           </button>
         </header>
 
-        {/* Conteúdo */}
         <main className="flex-1 overflow-y-auto p-4 md:p-6">
           <div className="mx-auto w-full max-w-6xl">
             <Outlet />

@@ -8,6 +8,7 @@ import {
   Building2,
   X,
   HardHat,
+  FileText,
 } from "lucide-react";
 
 interface SidebarProps {
@@ -19,6 +20,7 @@ const itensMenu = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard },
   { to: "/colaboradores", label: "Colaboradores", icon: Users },
   { to: "/epis", label: "EPIs e Fardamentos", icon: HardHat },
+  { to: "/documentos", label: "Documentos / ASO", icon: FileText },
   { to: "/relatorios", label: "Relatórios", icon: BarChart3 },
   { to: "/configuracoes", label: "Configurações", icon: Settings },
 ] as const;
@@ -95,10 +97,8 @@ export function Sidebar({ aberta, onFechar }: SidebarProps) {
 
   return (
     <>
-      {/* Desktop */}
       <aside className="hidden w-64 shrink-0 md:block">{conteudo}</aside>
 
-      {/* Mobile drawer */}
       {aberta && (
         <div className="fixed inset-0 z-40 flex md:hidden">
           <div className="w-64 shrink-0">{conteudo}</div>

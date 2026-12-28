@@ -44,7 +44,9 @@ const LABEL_CATEGORIA: Record<string, string> = {
   outros: "Outros",
 };
 
-function classificarCa(caValidade: string | null): "sem_ca" | "em_dia" | "vencendo" | "vencido" {
+function classificarCa(
+  caValidade: string | null
+): "sem_ca" | "em_dia" | "vencendo" | "vencido" {
   if (!caValidade) return "sem_ca";
   const hoje = new Date().toISOString().slice(0, 10);
   const limite = new Date();
@@ -76,12 +78,19 @@ function Dashboard() {
     queryFn: () => client.entrega.listarAtivas(),
   });
 
+  const { data: asos } = useQuery({
+    queryKey: ["asosTodos"],
+    queryFn: () => client.aso.listarTodos(),
+  });
+
   if (isLoading) return <p className="text-slate-500">Carregando...</p>;
 
   const total = colaboradores?.length ?? 0;
   const ativos = colaboradores?.filter((c) => c.status === "ativo").length ?? 0;
-  const afastados = colaboradores?.filter((c) => c.status === "afastado").length ?? 0;
-  const desligados = colaboradores?.filter((c) => c.status === "desligado").length ?? 0;
+  const afastados =
+    colaboradores?.filter((c) => c.status === "afastado").length ?? 0;
+  const desligados =
+    colaboradores?.filter((c) => c.status === "desligado").length ?? 0;
 
   const dadosStatus = [
     { name: "Ativos", value: ativos },
@@ -121,7 +130,6 @@ function Dashboard() {
       }));
   })();
 
-  // Dados de EPI
   const totalEntregasAtivas = entregasAtivas?.length ?? 0;
   const caVencidos = (entregasAtivas ?? []).filter(
     (e) => classificarCa(e.caValidade) === "vencido"
@@ -141,6 +149,22 @@ function Dashboard() {
     }));
   })();
 
+  // ASOs
+  const hoje = new Date().toISOString().slice(0, 10);
+  const limite30 = new Date();
+  limite30.setDate(limite30.getDate() + 30);
+  const limite30ISO = limite30.toISOString().slice(0, 10);
+
+  const asosVencidos = (asos ?? []).filter(
+    (a) => a.dataValidade && a.dataValidade < hoje
+  ).length;
+  const asosVencendo = (asos ?? []).filter(
+    (a) =>
+      a.dataValidade &&
+      a.dataValidade >= hoje &&
+      a.dataValidade <= limite30ISO
+  ).length;
+
   const cardsColaborador = [
     { label: "Total", valor: total, cor: "border-t-blue-500" },
     { label: "Ativos", valor: ativos, cor: "border-t-green-500" },
@@ -154,15 +178,32 @@ function Dashboard() {
     { label: "CA vencendo (30d)", valor: caVencendo, cor: "border-t-yellow-500" },
   ];
 
+  const cardsAso = [
+    { label: "ASOs registrados", valor: asos?.length ?? 0, cor: "border-t-blue-500" },
+    { label: "ASOs vencidos", valor: asosVencidos, cor: "border-t-red-500" },
+    { label: "ASOs vencendo (30d)", valor: asosVencendo, cor: "border-t-yellow-500" },
+  ];
+
   return (
     <div className="space-y-6">
-      {/* Alerta de CA vencido */}
+      {/* Alertas */}
       {caVencidos > 0 && (
         <div className="flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           <AlertTriangle size={18} />
           <span>
             {caVencidos} item(ns) com CA vencido.{" "}
             <Link to="/epis" className="font-semibold underline">
+              Ver detalhes
+            </Link>
+          </span>
+        </div>
+      )}
+      {asosVencidos > 0 && (
+        <div className="flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <AlertTriangle size={18} />
+          <span>
+            {asosVencidos} ASO(s) vencido(s).{" "}
+            <Link to="/documentos" className="font-semibold underline">
               Ver detalhes
             </Link>
           </span>
@@ -196,6 +237,26 @@ function Dashboard() {
         </h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {cardsEpi.map((c) => (
+            <div
+              key={c.label}
+              className={`rounded-xl border border-slate-200 border-t-4 ${c.cor} bg-white p-5 shadow-sm`}
+            >
+              <p className="text-3xl font-bold text-slate-900">{c.valor}</p>
+              <p className="mt-1 text-xs font-medium uppercase tracking-wide text-slate-500">
+                {c.label}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Cards de ASO */}
+      <div>
+        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">
+          Documentos / ASO
+        </h2>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {cardsAso.map((c) => (
             <div
               key={c.label}
               className={`rounded-xl border border-slate-200 border-t-4 ${c.cor} bg-white p-5 shadow-sm`}

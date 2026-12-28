@@ -14,6 +14,8 @@ export const tipoMovimentacaoSchema = z.enum([
   "demissao",
   "entrega_item",
   "devolucao_item",
+  "aso_registrado",
+  "aso_atualizado",
 ]);
 
 // ─── Catálogos ─────────────────────────────────────────────
@@ -123,6 +125,62 @@ export const entregaDevolucaoInputSchema = z.object({
 export type Entrega = z.infer<typeof entregaSchema>;
 export type EntregaInput = z.infer<typeof entregaInputSchema>;
 export type EntregaDevolucaoInput = z.infer<typeof entregaDevolucaoInputSchema>;
+
+// ─── ASO (Atestado de Saúde Ocupacional) ───────────────────
+export const tipoAsoSchema = z.enum([
+  "admissional",
+  "periodico",
+  "demissional",
+  "retorno_trabalho",
+  "mudanca_risco",
+]);
+
+export const resultadoAsoSchema = z.enum([
+  "apto",
+  "inapto",
+  "apto_com_restricao",
+]);
+
+export const asoSchema = z.object({
+  id: z.string(),
+  colaboradorId: z.string(),
+  tipo: tipoAsoSchema,
+  dataEmissao: z.string(),
+  dataValidade: z.string().nullable(),
+  resultado: resultadoAsoSchema,
+  observacao: z.string().nullable(),
+  anexoUrl: z.string().nullable(),
+  criadoEm: z.string(),
+});
+
+export const asoInputSchema = z.object({
+  colaboradorId: z.string(),
+  tipo: tipoAsoSchema,
+  dataEmissao: z.string().min(1, "Data de emissão obrigatória"),
+  dataValidade: z.string().optional(),
+  resultado: resultadoAsoSchema,
+  observacao: z.string().optional(),
+  anexoUrl: z
+    .union([z.string().url("URL inválida"), z.literal(""), z.null()])
+    .optional(),
+});
+
+export const asoUpdateSchema = z.object({
+  tipo: tipoAsoSchema,
+  dataEmissao: z.string().min(1, "Data de emissão obrigatória"),
+  dataValidade: z.string().optional(),
+  resultado: resultadoAsoSchema,
+  observacao: z.string().optional(),
+  anexoUrl: z
+    .union([z.string().url("URL inválida"), z.literal(""), z.null()])
+    .optional(),
+});
+
+export type Aso = z.infer<typeof asoSchema>;
+export type AsoInput = z.infer<typeof asoInputSchema>;
+export type AsoUpdateInput = z.infer<typeof asoUpdateSchema>;
+export type TipoAso = z.infer<typeof tipoAsoSchema>;
+export type ResultadoAso = z.infer<typeof resultadoAsoSchema>;
 
 // ─── Colaborador ───────────────────────────────────────────
 export const colaboradorSchema = z.object({
