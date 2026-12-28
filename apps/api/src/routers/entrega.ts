@@ -93,12 +93,19 @@ export const registrarEntrega = os
       );
     }
 
+    if (input.dataValidade && input.dataValidade < input.dataEntrega) {
+      throw erroRequisicaoInvalida(
+        "A validade do item não pode ser anterior à data de entrega"
+      );
+    }
+
     const nova = {
       id: crypto.randomUUID(),
       colaboradorId: input.colaboradorId,
       itemId: input.itemId,
       quantidade: input.quantidade,
       dataEntrega: input.dataEntrega,
+      dataValidade: input.dataValidade || null,
       dataDevolucao: null,
       motivoDevolucao: null,
       observacao: input.observacao ?? null,

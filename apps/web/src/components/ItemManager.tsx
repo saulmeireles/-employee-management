@@ -1,3 +1,4 @@
+import { formatarData } from "../lib/format";
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Trash2, Plus, Pencil, Check, X, Power } from "lucide-react";
@@ -311,7 +312,7 @@ export function ItemManager() {
                     <p className="text-xs text-slate-500">
                       {labelTipo[item.tipo]} · {labelCategoria[item.categoria]}
                       {item.ca && ` · CA ${item.ca}`}
-                      {item.caValidade && ` · Validade ${item.caValidade}`}
+                      {item.caValidade && ` · Validade ${formatarData(item.caValidade)}`}
                     </p>
                   </div>
                   <div className="flex gap-1">

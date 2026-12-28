@@ -1,8 +1,8 @@
 import { os } from "@orpc/server";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, and, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "../db";
-import { colaboradores, movimentacoes, cargos, setores, unidades } from "../db/schema";
+import { colaboradores, movimentacoes, cargos, setores, unidades, entregas, itens } from "../db/schema";
 import {
   colaboradorSchema,
   colaboradorResponseSchema,
@@ -376,6 +376,31 @@ export const demitirColaborador = os
     if (ultima && input.data < ultima) {
       throw erroRequisicaoInvalida(
         `A data da demissão não pode ser anterior à última movimentação (${ultima})`
+      );
+    }
+
+    // F-2: bloquear demissão se houver EPI/fardamento em posse
+    const emPosse = db
+      .select()
+      .from(entregas)
+      .where(
+        and(
+          eq(entregas.colaboradorId, input.id),
+          isNull(entregas.dataDevolucao)
+        )
+      )
+      .all();
+
+    if (emPosse.length > 0) {
+      const nomes = emPosse
+        .map((e) => {
+          const item = db.select().from(itens).where(eq(itens.id, e.itemId)).get();
+          return item?.nome ?? e.itemId;
+        })
+        .slice(0, 5);
+      const extra = emPosse.length > 5 ? ` e mais ${emPosse.length - 5}` : "";
+      throw erroConflito(
+        `Não é possível demitir: há ${emPosse.length} item(ns) em posse (${nomes.join(", ")}${extra}). Registre a devolução antes.`
       );
     }
 

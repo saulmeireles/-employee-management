@@ -91,6 +91,7 @@ export const entregaSchema = z.object({
   itemId: z.string(),
   quantidade: z.number(),
   dataEntrega: z.string(),
+  dataValidade: z.string().nullable(),
   dataDevolucao: z.string().nullable(),
   motivoDevolucao: z.string().nullable(),
   observacao: z.string().nullable(),
@@ -102,6 +103,13 @@ export const entregaInputSchema = z.object({
   itemId: z.string(),
   quantidade: z.number().int().min(1, "Quantidade mínima 1"),
   dataEntrega: z.string().min(1, "Data de entrega obrigatória"),
+  dataValidade: z
+    .string()
+    .optional()
+    .refine(
+      (v) => !v || !Number.isNaN(Date.parse(v)),
+      "Data de validade inválida"
+    ),
   observacao: z.string().optional(),
 });
 

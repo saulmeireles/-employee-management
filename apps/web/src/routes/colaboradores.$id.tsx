@@ -1,3 +1,4 @@
+import { formatarData } from "../lib/format";
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -215,7 +216,7 @@ function DetalheColaborador() {
             <div className="mt-4 grid grid-cols-1 gap-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
               <p className="flex items-center gap-2 text-slate-700">
                 <Calendar size={15} className="text-slate-400" />
-                Nasc.: {colaborador.dataNascimento} ({colaborador.idade} anos)
+                Nasc.: {formatarData(colaborador.dataNascimento)} ({colaborador.idade} anos)
               </p>
               <p className="flex items-center gap-2 text-slate-700">
                 <User size={15} className="text-slate-400" />
@@ -233,11 +234,11 @@ function DetalheColaborador() {
                 Setor: {nomeSetor(colaborador.setorId)}
               </p>
               <p className="text-slate-700">
-                Admissão: {colaborador.dataAdmissao}
+                Admissão: {formatarData(colaborador.dataAdmissao)}
               </p>
               {colaborador.dataDesligamento && (
                 <p className="text-red-700">
-                  Desligamento: {colaborador.dataDesligamento}
+                  Desligamento: {formatarData(colaborador.dataDesligamento)}
                 </p>
               )}
             </div>
@@ -417,7 +418,7 @@ function DetalheColaborador() {
                     Qtd: {e.quantidade}
                   </span>
                   <span className="text-xs text-slate-500">
-                    Entrega: {e.dataEntrega}
+                    Entrega: {formatarData(e.dataEntrega)}
                   </span>
                   {e.caValidade && <StatusCa caValidade={e.caValidade} />}
                   <button
@@ -463,7 +464,7 @@ function DetalheColaborador() {
                   </span>
                   <span className="text-xs">Qtd: {e.quantidade}</span>
                   <span className="text-xs">
-                    Entregue em {e.dataEntrega} · Devolvido em {e.dataDevolucao}
+                    Entregue em {formatarData(e.dataEntrega)} · Devolvido em {formatarData(e.dataDevolucao)}
                   </span>
                   {e.motivoDevolucao && (
                     <span className="text-xs">— {e.motivoDevolucao}</span>
@@ -498,7 +499,7 @@ function DetalheColaborador() {
             <li key={m.id} className="py-3 text-sm">
               <div className="flex flex-wrap items-center gap-3">
                 <span className="w-24 font-semibold text-blue-600">
-                  {m.data}
+                  {formatarData(m.data)}
                 </span>
                 <span className="font-medium text-slate-800">
                   {labelMovimentacao[m.tipo]}
@@ -524,14 +525,14 @@ function StatusCa({ caValidade }: { caValidade: string }) {
   const limite = em30dias.toISOString().slice(0, 10);
 
   let classe = "bg-green-100 text-green-700";
-  let texto = `CA válido até ${caValidade}`;
+  let texto = `CA válido até ${formatarData(caValidade)}`;
 
   if (caValidade < hoje) {
     classe = "bg-red-100 text-red-700";
-    texto = `CA vencido (${caValidade})`;
+    texto = `CA vencido (${formatarData(caValidade)})`;
   } else if (caValidade <= limite) {
     classe = "bg-yellow-100 text-yellow-700";
-    texto = `CA vence em breve (${caValidade})`;
+    texto = `CA vence em breve (${formatarData(caValidade)})`;
   }
 
   return (
@@ -738,6 +739,7 @@ function FormularioEntrega({
     nome: string;
     tipo: string;
     categoria: string;
+    caValidade?: string | null;
   }[];
   onSucesso: () => void;
   onCancelar: () => void;
@@ -747,7 +749,28 @@ function FormularioEntrega({
   const [dataEntrega, setDataEntrega] = useState(
     new Date().toISOString().split("T")[0]
   );
+  const [dataValidade, setDataValidade] = useState("");
   const [observacao, setObservacao] = useState("");
+
+  const itemSel = itensDisponiveis.find((i) => i.id === itemId);
+
+  const avisoCa = (() => {
+    if (!itemSel?.caValidade) return null;
+    const hoje = new Date().toISOString().slice(0, 10);
+    const limite = new Date();
+    limite.setDate(limite.getDate() + 30);
+    const limiteISO = limite.toISOString().slice(0, 10);
+    if (itemSel.caValidade < hoje)
+      return `Atenção: o CA deste item está vencido (${formatarData(itemSel.caValidade)}).`;
+    if (itemSel.caValidade <= limiteISO)
+      return `Atenção: o CA deste item vence em breve (${formatarData(itemSel.caValidade)}).`;
+    return null;
+  })();
+
+  const avisoValidade =
+    dataValidade && dataValidade < dataEntrega
+      ? "A validade do item não pode ser anterior à data de entrega."
+      : null;
 
   const mutation = useMutation({
     mutationFn: () =>
@@ -756,6 +779,7 @@ function FormularioEntrega({
         itemId,
         quantidade,
         dataEntrega,
+        dataValidade: dataValidade || undefined,
         observacao: observacao.trim() || undefined,
       }),
     onSuccess: onSucesso,
@@ -763,6 +787,7 @@ function FormularioEntrega({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (avisoValidade) return;
     mutation.mutate();
   };
 
@@ -795,6 +820,11 @@ function FormularioEntrega({
               </option>
             ))}
           </select>
+          {avisoCa && (
+            <p className="mt-1 rounded-md bg-yellow-50 px-2 py-1 text-xs text-yellow-800">
+              ⚠ {avisoCa}
+            </p>
+          )}
         </div>
 
         <div className="flex flex-col gap-1">
@@ -825,7 +855,23 @@ function FormularioEntrega({
           />
         </div>
 
-        <div className="flex flex-col gap-1 sm:col-span-2">
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-medium text-slate-600">
+            Validade do item / troca (opcional)
+          </label>
+          <input
+            type="date"
+            min={dataEntrega}
+            value={dataValidade}
+            onChange={(e) => setDataValidade(e.target.value)}
+            className={inputClass}
+          />
+          {avisoValidade && (
+            <p className="mt-1 text-xs text-red-600">{avisoValidade}</p>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-1">
           <label className="text-xs font-medium text-slate-600">
             Observação (opcional)
           </label>
@@ -854,7 +900,7 @@ function FormularioEntrega({
         </button>
         <button
           type="submit"
-          disabled={mutation.isPending}
+          disabled={mutation.isPending || !!avisoValidade}
           className="rounded-lg bg-blue-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
         >
           {mutation.isPending ? "Registrando..." : "Confirmar entrega"}

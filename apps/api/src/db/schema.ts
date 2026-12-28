@@ -49,13 +49,14 @@ export const entregas = sqliteTable("entregas", {
   itemId: text("item_id").notNull(),
   quantidade: integer("quantidade").notNull().default(1),
   dataEntrega: text("data_entrega").notNull(),
+  dataValidade: text("data_validade"),
   dataDevolucao: text("data_devolucao"),
   motivoDevolucao: text("motivo_devolucao"),
   observacao: text("observacao"),
   criadoEm: text("criado_em").notNull(),
 });
 
-// ─── Requisitos por setor (criada agora, usada depois) ─────
+// ─── Requisitos por setor ──────────────────────────────────
 export const requisitosItens = sqliteTable("requisitos_itens", {
   id: text("id").primaryKey(),
   setorId: text("setor_id").notNull(),

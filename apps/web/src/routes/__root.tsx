@@ -11,11 +11,13 @@ export const Route = createRootRoute({
   component: RootLayout,
 });
 
+
 const titulosRotas: Record<string, string> = {
   "/": "Dashboard",
   "/colaboradores": "Colaboradores",
   "/colaboradores/novo": "Nova Admissão",
   "/epis": "EPIs e Fardamentos",
+  "/relatorios": "Relatórios",
   "/configuracoes": "Configurações",
 };
 

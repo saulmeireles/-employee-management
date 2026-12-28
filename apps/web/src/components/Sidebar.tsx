@@ -19,6 +19,7 @@ const itensMenu = [
   { to: "/", label: "Dashboard", icon: LayoutDashboard },
   { to: "/colaboradores", label: "Colaboradores", icon: Users },
   { to: "/epis", label: "EPIs e Fardamentos", icon: HardHat },
+  { to: "/relatorios", label: "Relatórios", icon: BarChart3 },
   { to: "/configuracoes", label: "Configurações", icon: Settings },
 ] as const;
 
@@ -75,13 +76,6 @@ export function Sidebar({ aberta, onFechar }: SidebarProps) {
           Em breve
         </p>
         <ul className="space-y-1">
-          <li className="flex cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-500">
-            <BarChart3 size={18} />
-            Relatórios
-            <span className="ml-auto rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-slate-400">
-              Em breve
-            </span>
-          </li>
           <li className="flex cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-500">
             <UserCog size={18} />
             Usuários

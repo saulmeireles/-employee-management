@@ -1,3 +1,4 @@
+import { formatarData } from "../lib/format";
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -52,7 +53,7 @@ const labelHotspot: Record<CategoriaHotspot, string> = {
   pes: "Pés",
 };
 
-const CATEGORIAS_EPI: CategoriaItem[] = [
+const CATEGORIAS_EPI: Exclude<CategoriaHotspot, "fardamento">[] = [
   "cabeca",
   "olhos",
   "auditivo",
@@ -450,8 +451,8 @@ function EpisPage() {
                     {e.colaboradorNome}
                   </Link>{" "}
                   ({e.colaboradorMatricula}) · Qtd {e.quantidade} · Entrega{" "}
-                  {e.dataEntrega}
-                  {e.dataDevolucao && ` · Devolução ${e.dataDevolucao}`}
+                  Entrega {formatarData(e.dataEntrega)}
+                  {e.dataDevolucao && ` · Devolução ${formatarData(e.dataDevolucao)}`}
                 </p>
               </div>
 
@@ -461,7 +462,7 @@ function EpisPage() {
                 >
                   {badge.label}
                   {e.caValidade && statusCa !== "sem_ca"
-                    ? ` (${e.caValidade})`
+                    ? ` (${formatarData(e.caValidade)})`
                     : ""}
                 </span>
               )}
