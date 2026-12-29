@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ArrowLeft,
@@ -30,6 +30,7 @@ import {
 import { client } from "../lib/rpc";
 import { getErrorMessage } from "../lib/errors";
 import { formatarData } from "../lib/format";
+import { UploadFoto } from "../components/UploadFoto";
 
 export const Route = createFileRoute("/colaboradores/$id")({
   component: DetalheColaborador,
@@ -1039,8 +1040,11 @@ function FormularioEdicaoDados({
   onSucesso: () => void;
   onCancelar: () => void;
 }) {
+  const [enviandoFoto, setEnviandoFoto] = useState(false);
+
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors },
   } = useForm<ColaboradorUpdateInput>({
@@ -1127,14 +1131,19 @@ function FormularioEdicaoDados({
           )}
         </div>
 
-        <div className="flex flex-col gap-1 sm:col-span-2">
-          <label className="text-xs font-medium text-slate-600">
-            URL da foto (opcional)
-          </label>
-          <input {...register("fotoUrl")} className={inputClass} />
-          {errors.fotoUrl && (
-            <span className="text-xs text-red-600">{errors.fotoUrl.message}</span>
-          )}
+        <div className="sm:col-span-2">
+          <Controller
+            name="fotoUrl"
+            control={control}
+            render={({ field }) => (
+              <UploadFoto
+                value={field.value}
+                onChange={field.onChange}
+                erro={errors.fotoUrl?.message}
+                onEnviandoChange={setEnviandoFoto}
+              />
+            )}
+          />
         </div>
       </div>
 
@@ -1154,7 +1163,7 @@ function FormularioEdicaoDados({
         </button>
         <button
           type="submit"
-          disabled={mutation.isPending}
+          disabled={mutation.isPending || enviandoFoto}
           className="rounded-lg bg-blue-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
         >
           {mutation.isPending ? "Salvando..." : "Salvar alterações"}

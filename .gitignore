@@ -24,3 +24,6 @@ pnpm-debug.log*
 .DS_Store
 .vscode/*
 !.vscode/extensions.json
+
+# Contexto local para agentes de IA (não versionar)
+CONTEXTO.md

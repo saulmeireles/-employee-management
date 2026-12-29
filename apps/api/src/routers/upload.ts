@@ -1,4 +1,4 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
@@ -11,6 +11,8 @@ const MIME_PERMITIDOS = new Set([
   "image/png",
 ]);
 
+const MIME_FOTO = new Set(["image/jpeg", "image/png"]);
+
 const EXT_POR_MIME: Record<string, string> = {
   "application/pdf": ".pdf",
   "image/jpeg": ".jpg",
@@ -19,24 +21,19 @@ const EXT_POR_MIME: Record<string, string> = {
 
 const TAMANHO_MAX = 5 * 1024 * 1024; // 5 MB
 
-export function criarRotasUpload() {
-  const app = new Hono();
-
-  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-
-  // POST /upload/aso — recebe multipart/form-data com campo "file"
-  app.post("/upload/aso", async (c) => {
+function criarHandlerUpload(
+  mimesPermitidos: Set<string>,
+  mensagemTipoInvalido: string
+) {
+  return async (c: Context) => {
     try {
       const form = await c.req.formData();
       const file = form.get("file");
       if (!(file instanceof File)) {
         return c.json({ error: "Arquivo não enviado (campo 'file')." }, 400);
       }
-      if (!MIME_PERMITIDOS.has(file.type)) {
-        return c.json(
-          { error: "Tipo de arquivo não permitido. Use PDF, JPEG ou PNG." },
-          400
-        );
+      if (!mimesPermitidos.has(file.type)) {
+        return c.json({ error: mensagemTipoInvalido }, 400);
       }
       if (file.size > TAMANHO_MAX) {
         return c.json({ error: "Arquivo maior que 5 MB." }, 400);
@@ -54,7 +51,31 @@ export function criarRotasUpload() {
       console.error("Erro no upload:", err);
       return c.json({ error: "Falha ao processar o upload." }, 500);
     }
-  });
+  };
+}
+
+export function criarRotasUpload() {
+  const app = new Hono();
+
+  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+
+  // POST /upload/aso — recebe multipart/form-data com campo "file"
+  app.post(
+    "/upload/aso",
+    criarHandlerUpload(
+      MIME_PERMITIDOS,
+      "Tipo de arquivo não permitido. Use PDF, JPEG ou PNG."
+    )
+  );
+
+  // POST /upload/foto — recebe multipart/form-data com campo "file" (JPEG/PNG)
+  app.post(
+    "/upload/foto",
+    criarHandlerUpload(
+      MIME_FOTO,
+      "Tipo de arquivo não permitido. Use JPEG ou PNG."
+    )
+  );
 
   // GET /uploads/:filename — serve o arquivo (protege contra path traversal)
   app.get("/uploads/:filename", (c) => {

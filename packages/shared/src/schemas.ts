@@ -142,7 +142,7 @@ export const resultadoAsoSchema = z.enum([
 ]);
 
 // Aceita URL absoluta (http/https) ou caminho de upload local (/uploads/...)
-const anexoUrlSchema = z
+const urlArquivoSchema = z
   .union([
     z.string().url("URL inválida"),
     z.string().regex(/^\/uploads\/[A-Za-z0-9._-]+$/, "URL de upload inválida"),
@@ -170,7 +170,7 @@ export const asoInputSchema = z.object({
   dataValidade: z.string().optional(),
   resultado: resultadoAsoSchema,
   observacao: z.string().optional(),
-  anexoUrl: anexoUrlSchema,
+  anexoUrl: urlArquivoSchema,
 });
 
 export const asoUpdateSchema = z.object({
@@ -179,7 +179,7 @@ export const asoUpdateSchema = z.object({
   dataValidade: z.string().optional(),
   resultado: resultadoAsoSchema,
   observacao: z.string().optional(),
-  anexoUrl: anexoUrlSchema,
+  anexoUrl: urlArquivoSchema,
 });
 
 export type Aso = z.infer<typeof asoSchema>;
@@ -201,9 +201,7 @@ export const colaboradorSchema = z.object({
     .string()
     .trim()
     .regex(/^[A-Z]{2}$/, "UF deve ter 2 letras maiúsculas (ex.: MA)"),
-  fotoUrl: z
-    .union([z.string().url("URL inválida"), z.literal(""), z.null()])
-    .optional(),
+  fotoUrl: urlArquivoSchema,
   cargoId: z.string().min(1, "Selecione um cargo"),
   setorId: z.string().min(1, "Selecione um setor"),
   unidadeId: z.string().min(1, "Selecione uma unidade"),
@@ -234,9 +232,7 @@ export const colaboradorUpdateSchema = z.object({
     .string()
     .trim()
     .regex(/^[A-Z]{2}$/, "UF deve ter 2 letras maiúsculas (ex.: MA)"),
-  fotoUrl: z
-    .union([z.string().url("URL inválida"), z.literal(""), z.null()])
-    .optional(),
+  fotoUrl: urlArquivoSchema,
 });
 
 export type ColaboradorInput = z.input<typeof colaboradorSchema>;

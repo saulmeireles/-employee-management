@@ -1,5 +1,3 @@
-import type { CategoriaItem } from "@gestao/shared";
-
 export type StatusCategoria =
   | "ok"
   | "vencendo"

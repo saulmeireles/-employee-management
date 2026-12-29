@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { colaboradorSchema, type ColaboradorInput } from "@gestao/shared";
 import { client } from "../lib/rpc";
+import { UploadFoto } from "../components/UploadFoto";
 
 export const Route = createFileRoute("/colaboradores/novo")({
   component: NovaAdmissao,
@@ -12,6 +14,7 @@ export const Route = createFileRoute("/colaboradores/novo")({
 function NovaAdmissao() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const [enviandoFoto, setEnviandoFoto] = useState(false);
 
   const { data: cargos } = useQuery({
     queryKey: ["cargos"],
@@ -28,6 +31,7 @@ function NovaAdmissao() {
 
   const {
     register,
+    control,
     handleSubmit,
     formState: { errors },
   } = useForm<ColaboradorInput>({
@@ -115,10 +119,20 @@ function NovaAdmissao() {
             {errors.origem && <span className={erroClass}>{errors.origem.message}</span>}
           </div>
 
-          <div className="flex flex-col gap-1 sm:col-span-2">
-            <label className={labelClass}>URL da foto (opcional)</label>
-            <input {...register("fotoUrl")} placeholder="https://..." className={inputClass} />
-            {errors.fotoUrl && <span className={erroClass}>{errors.fotoUrl.message}</span>}
+          <div className="sm:col-span-2">
+            <Controller
+              name="fotoUrl"
+              control={control}
+              render={({ field }) => (
+                <UploadFoto
+                  value={field.value}
+                  onChange={field.onChange}
+                  erro={errors.fotoUrl?.message}
+                  labelClassName={labelClass}
+                  onEnviandoChange={setEnviandoFoto}
+                />
+              )}
+            />
           </div>
 
           <div className="flex flex-col gap-1">
@@ -173,7 +187,7 @@ function NovaAdmissao() {
           </button>
           <button
             type="submit"
-            disabled={criar.isPending}
+            disabled={criar.isPending || enviandoFoto}
             className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
           >
             {criar.isPending ? "Salvando..." : "Admitir Colaborador"}
