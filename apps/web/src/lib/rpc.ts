@@ -25,6 +25,10 @@ import type {
   Advertencia,
   AdvertenciaInput,
   AdvertenciaUpdateInput,
+  Ferias,
+  FeriasInput,
+  FeriasUpdateInput,
+  StatusFerias,
 } from "@gestao/shared";
 
 export interface RequisitoItem {
@@ -49,6 +53,20 @@ export type TreinamentoDetalhado = ColaboradorTreinamento & {
 export type AdvertenciaDetalhada = Advertencia & {
   colaboradorNome: string;
   colaboradorMatricula: string;
+};
+
+export type FeriasDetalhada = Ferias & {
+  colaboradorNome: string;
+  colaboradorMatricula: string;
+};
+
+export type FeriasVencendo = {
+  colaboradorId: string;
+  colaboradorNome: string;
+  colaboradorMatricula: string;
+  dataAdmissao: string;
+  limiteConcessivo: string;
+  diasRestantes: number;
 };
 
 export interface AppRouter {
@@ -207,6 +225,15 @@ export interface AppRouter {
     registrar: (input: AdvertenciaInput) => Promise<AdvertenciaDetalhada>;
     atualizar: (input: AdvertenciaUpdateInput & { id: string }) => Promise<AdvertenciaDetalhada>;
     excluir: (input: { id: string }) => Promise<{ sucesso: boolean }>;
+  };
+  ferias: {
+    listarPorColaborador: (input: { colaboradorId: string }) => Promise<FeriasDetalhada[]>;
+    listarTodas: () => Promise<FeriasDetalhada[]>;
+    registrar: (input: FeriasInput) => Promise<FeriasDetalhada>;
+    atualizar: (input: FeriasUpdateInput & { id: string }) => Promise<FeriasDetalhada>;
+    mudarStatus: (input: { id: string; status: StatusFerias }) => Promise<FeriasDetalhada>;
+    excluir: (input: { id: string }) => Promise<{ sucesso: boolean }>;
+    listarVencendo: (input?: { dias: number }) => Promise<FeriasVencendo[]>;
   };
 }
 

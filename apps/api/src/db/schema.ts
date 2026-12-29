@@ -148,6 +148,23 @@ export const advertencias = sqliteTable("advertencias", {
   criadoEm: text("criado_em").notNull(),
 });
 
+// ─── Férias ────────────────────────────────────────────────
+export const ferias = sqliteTable("ferias", {
+  id: text("id").primaryKey(),
+  colaboradorId: text("colaborador_id").notNull(),
+  dataInicio: text("data_inicio").notNull(),
+  dataFim: text("data_fim").notNull(),
+  dias: integer("dias").notNull(),
+  status: text("status", {
+    enum: ["programada", "aprovada", "gozada", "cancelada"],
+  })
+    .notNull()
+    .default("programada"),
+  abono: integer("abono").notNull().default(0),
+  observacao: text("observacao"),
+  criadoEm: text("criado_em").notNull(),
+});
+
 // ─── Movimentações (histórico) ─────────────────────────────
 export const movimentacoes = sqliteTable("movimentacoes", {
   id: text("id").primaryKey(),
@@ -168,6 +185,10 @@ export const movimentacoes = sqliteTable("movimentacoes", {
       "treinamento_atualizado",
       "advertencia_registrada",
       "advertencia_atualizada",
+      "ferias_programada",
+      "ferias_aprovada",
+      "ferias_gozada",
+      "ferias_cancelada",
     ],
   }).notNull(),
   data: text("data").notNull(),

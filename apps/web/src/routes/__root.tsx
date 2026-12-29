@@ -18,6 +18,7 @@ const titulosRotas: Record<string, string> = {
   "/epis": "EPIs e Fardamentos",
   "/documentos": "Documentos / ASO",
   "/treinamentos": "Treinamentos",
+  "/ferias": "Férias",
   "/relatorios": "Relatórios",
   "/configuracoes": "Configurações",
 };

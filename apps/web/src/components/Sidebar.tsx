@@ -10,6 +10,7 @@ import {
   HardHat,
   FileText,
   GraduationCap,
+  Palmtree,
 } from "lucide-react";
 
 interface SidebarProps {
@@ -23,6 +24,7 @@ const itensMenu = [
   { to: "/epis", label: "EPIs e Fardamentos", icon: HardHat },
   { to: "/documentos", label: "Documentos / ASO", icon: FileText },
   { to: "/treinamentos", label: "Treinamentos", icon: GraduationCap },
+  { to: "/ferias", label: "Férias", icon: Palmtree },
   { to: "/relatorios", label: "Relatórios", icon: BarChart3 },
   { to: "/configuracoes", label: "Configurações", icon: Settings },
 ] as const;

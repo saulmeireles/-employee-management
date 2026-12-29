@@ -17,6 +17,7 @@ import {
 import { AlertTriangle } from "lucide-react";
 import { client } from "../lib/rpc";
 
+
 export const Route = createFileRoute("/")({
   component: Dashboard,
 });
@@ -93,6 +94,16 @@ function Dashboard() {
     queryFn: () => client.advertencia.listarTodas(),
   });
 
+  const { data: feriasTodas } = useQuery({
+    queryKey: ["feriasTodas"],
+    queryFn: () => client.ferias.listarTodas(),
+  });
+
+  const { data: feriasVencendo } = useQuery({
+    queryKey: ["feriasVencendo"],
+    queryFn: () => client.ferias.listarVencendo({ dias: 60 }),
+  });
+
   if (isLoading) return <p className="text-slate-500">Carregando...</p>;
 
   const total = colaboradores?.length ?? 0;
@@ -159,7 +170,6 @@ function Dashboard() {
     }));
   })();
 
-  // ASOs
   const hoje = new Date().toISOString().slice(0, 10);
   const limite30 = new Date();
   limite30.setDate(limite30.getDate() + 30);
@@ -175,7 +185,6 @@ function Dashboard() {
       a.dataValidade <= limite30ISO
   ).length;
 
-  // Treinamentos
   const treinamentosVencidos = (treinamentosTodos ?? []).filter(
     (t) => t.dataValidade && t.dataValidade < hoje
   ).length;
@@ -186,7 +195,6 @@ function Dashboard() {
       t.dataValidade <= limite30ISO
   ).length;
 
-  // Advertências / Orientações
   const totalAdvertencias = (advertenciasTodas ?? []).length;
   const qtdAdvertencias = (advertenciasTodas ?? []).filter(
     (a) => a.tipo === "advertencia"
@@ -194,6 +202,15 @@ function Dashboard() {
   const qtdOrientacoes = (advertenciasTodas ?? []).filter(
     (a) => a.tipo === "orientacao"
   ).length;
+
+  const feriasProgramadas =
+    (feriasTodas ?? []).filter((f) => f.status === "programada").length;
+  const feriasAprovadas =
+    (feriasTodas ?? []).filter((f) => f.status === "aprovada").length;
+  const feriasGozadas =
+    (feriasTodas ?? []).filter((f) => f.status === "gozada").length;
+  const feriasCanceladas =
+    (feriasTodas ?? []).filter((f) => f.status === "cancelada").length;
 
   const cardsColaborador = [
     { label: "Total", valor: total, cor: "border-t-blue-500" },
@@ -220,34 +237,21 @@ function Dashboard() {
       valor: treinamentosTodos?.length ?? 0,
       cor: "border-t-blue-500",
     },
-    {
-      label: "Vencidos",
-      valor: treinamentosVencidos,
-      cor: "border-t-red-500",
-    },
-    {
-      label: "Vencendo (30d)",
-      valor: treinamentosVencendo,
-      cor: "border-t-yellow-500",
-    },
+    { label: "Vencidos", valor: treinamentosVencidos, cor: "border-t-red-500" },
+    { label: "Vencendo (30d)", valor: treinamentosVencendo, cor: "border-t-yellow-500" },
   ];
 
   const cardsAdvertencia = [
-    {
-      label: "Total",
-      valor: totalAdvertencias,
-      cor: "border-t-blue-500",
-    },
-    {
-      label: "Advertências",
-      valor: qtdAdvertencias,
-      cor: "border-t-red-500",
-    },
-    {
-      label: "Orientações",
-      valor: qtdOrientacoes,
-      cor: "border-t-sky-500",
-    },
+    { label: "Total", valor: totalAdvertencias, cor: "border-t-blue-500" },
+    { label: "Advertências", valor: qtdAdvertencias, cor: "border-t-red-500" },
+    { label: "Orientações", valor: qtdOrientacoes, cor: "border-t-sky-500" },
+  ];
+
+  const cardsFerias = [
+    { label: "Programadas", valor: feriasProgramadas, cor: "border-t-slate-400" },
+    { label: "Aprovadas", valor: feriasAprovadas, cor: "border-t-blue-500" },
+    { label: "Gozadas", valor: feriasGozadas, cor: "border-t-green-500" },
+    { label: "Canceladas", valor: feriasCanceladas, cor: "border-t-red-500" },
   ];
 
   return (
@@ -281,6 +285,18 @@ function Dashboard() {
           <span>
             {treinamentosVencidos} treinamento(s) vencido(s).{" "}
             <Link to="/treinamentos" className="font-semibold underline">
+              Ver detalhes
+            </Link>
+          </span>
+        </div>
+      )}
+      {(feriasVencendo?.length ?? 0) > 0 && (
+        <div className="flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <AlertTriangle size={18} />
+          <span>
+            {feriasVencendo!.length} colaborador(es) com período concessivo
+            vencendo/vencido.{" "}
+            <Link to="/ferias" className="font-semibold underline">
               Ver detalhes
             </Link>
           </span>
@@ -367,13 +383,33 @@ function Dashboard() {
         </div>
       </div>
 
-      {/* Cards de Advertências / Orientações */}
+      {/* Cards de Advertências */}
       <div>
         <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">
           Advertências / Orientações
         </h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {cardsAdvertencia.map((c) => (
+            <div
+              key={c.label}
+              className={`rounded-xl border border-slate-200 border-t-4 ${c.cor} bg-white p-5 shadow-sm`}
+            >
+              <p className="text-3xl font-bold text-slate-900">{c.valor}</p>
+              <p className="mt-1 text-xs font-medium uppercase tracking-wide text-slate-500">
+                {c.label}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Cards de Férias */}
+      <div>
+        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">
+          Férias
+        </h2>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {cardsFerias.map((c) => (
             <div
               key={c.label}
               className={`rounded-xl border border-slate-200 border-t-4 ${c.cor} bg-white p-5 shadow-sm`}

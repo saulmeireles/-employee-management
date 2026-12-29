@@ -82,6 +82,16 @@ import {
   excluir as excluirAdvertencia,
 } from "./routers/advertencia";
 
+import {
+  listarPorColaborador as listarFeriasPorColaborador,
+  listarTodas as listarTodasFerias,
+  registrar as registrarFerias,
+  atualizar as atualizarFerias,
+  mudarStatus as mudarStatusFerias,
+  excluir as excluirFerias,
+  listarVencendo as listarFeriasVencendo,
+} from "./routers/ferias";
+
 import { criarRotasUpload } from "./routers/upload";
 import { cargos, setores, unidades } from "./db/schema";
 
@@ -172,6 +182,15 @@ const router = {
     registrar: registrarAdvertencia,
     atualizar: atualizarAdvertencia,
     excluir: excluirAdvertencia,
+  },
+  ferias: {
+  listarPorColaborador: listarFeriasPorColaborador,
+  listarTodas: listarTodasFerias,
+  registrar: registrarFerias,
+  atualizar: atualizarFerias,
+  mudarStatus: mudarStatusFerias,
+  excluir: excluirFerias,
+  listarVencendo: listarFeriasVencendo,
   },
 };
 

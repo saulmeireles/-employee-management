@@ -20,6 +20,10 @@ export const tipoMovimentacaoSchema = z.enum([
   "treinamento_atualizado",
   "advertencia_registrada",
   "advertencia_atualizada",
+  "ferias_programada",
+  "ferias_aprovada",
+  "ferias_gozada",
+  "ferias_cancelada",
 ]);
 
 // ─── Catálogos ─────────────────────────────────────────────
@@ -130,6 +134,16 @@ export type Entrega = z.infer<typeof entregaSchema>;
 export type EntregaInput = z.infer<typeof entregaInputSchema>;
 export type EntregaDevolucaoInput = z.infer<typeof entregaDevolucaoInputSchema>;
 
+// ─── URL de arquivo (absoluta http/https, upload /uploads/..., vazio ou null) ──
+const anexoUrlSchema = z
+  .union([
+    z.string().url("URL inválida"),
+    z.string().regex(/^\/uploads\/[A-Za-z0-9._-]+$/, "URL de upload inválida"),
+    z.literal(""),
+    z.null(),
+  ])
+  .optional();
+
 // ─── ASO (Atestado de Saúde Ocupacional) ───────────────────
 export const tipoAsoSchema = z.enum([
   "admissional",
@@ -144,16 +158,6 @@ export const resultadoAsoSchema = z.enum([
   "inapto",
   "apto_com_restricao",
 ]);
-
-// Aceita URL absoluta (http/https) ou caminho de upload local (/uploads/...)
-const anexoUrlSchema = z
-  .union([
-    z.string().url("URL inválida"),
-    z.string().regex(/^\/uploads\/[A-Za-z0-9._-]+$/, "URL de upload inválida"),
-    z.literal(""),
-    z.null(),
-  ])
-  .optional();
 
 export const asoSchema = z.object({
   id: z.string(),
@@ -321,6 +325,63 @@ export type Advertencia = z.infer<typeof advertenciaSchema>;
 export type AdvertenciaInput = z.infer<typeof advertenciaInputSchema>;
 export type AdvertenciaUpdateInput = z.infer<typeof advertenciaUpdateSchema>;
 
+// ─── Férias ────────────────────────────────────────────────
+export const statusFeriasSchema = z.enum([
+  "programada",
+  "aprovada",
+  "gozada",
+  "cancelada",
+]);
+
+export const feriasSchema = z.object({
+  id: z.string(),
+  colaboradorId: z.string(),
+  dataInicio: z.string(),
+  dataFim: z.string(),
+  dias: z.number().int(),
+  status: statusFeriasSchema,
+  abono: z.number(),
+  observacao: z.string().nullable(),
+  criadoEm: z.string(),
+});
+
+export const feriasInputSchema = z.object({
+  colaboradorId: z.string(),
+  dataInicio: z
+    .string()
+    .min(1, "Data de início obrigatória")
+    .refine((v) => !Number.isNaN(Date.parse(v)), "Data de início inválida"),
+  dataFim: z
+    .string()
+    .min(1, "Data de fim obrigatória")
+    .refine((v) => !Number.isNaN(Date.parse(v)), "Data de fim inválida"),
+  abono: z.boolean().optional(),
+  observacao: z.string().trim().optional(),
+});
+
+export const feriasUpdateSchema = z.object({
+  dataInicio: z
+    .string()
+    .min(1, "Data de início obrigatória")
+    .refine((v) => !Number.isNaN(Date.parse(v)), "Data de início inválida"),
+  dataFim: z
+    .string()
+    .min(1, "Data de fim obrigatória")
+    .refine((v) => !Number.isNaN(Date.parse(v)), "Data de fim inválida"),
+  abono: z.boolean().optional(),
+  observacao: z.string().trim().optional(),
+});
+
+export const feriasStatusInputSchema = z.object({
+  id: z.string(),
+  status: statusFeriasSchema,
+});
+
+export type StatusFerias = z.infer<typeof statusFeriasSchema>;
+export type Ferias = z.infer<typeof feriasSchema>;
+export type FeriasInput = z.infer<typeof feriasInputSchema>;
+export type FeriasUpdateInput = z.infer<typeof feriasUpdateSchema>;
+
 // ─── Colaborador ───────────────────────────────────────────
 export const colaboradorSchema = z.object({
   nome: z.string().trim().min(3, "Nome deve ter pelo menos 3 caracteres"),
@@ -334,9 +395,7 @@ export const colaboradorSchema = z.object({
     .string()
     .trim()
     .regex(/^[A-Z]{2}$/, "UF deve ter 2 letras maiúsculas (ex.: MA)"),
-  fotoUrl: z
-    .union([z.string().url("URL inválida"), z.literal(""), z.null()])
-    .optional(),
+  fotoUrl: anexoUrlSchema,
   cargoId: z.string().min(1, "Selecione um cargo"),
   setorId: z.string().min(1, "Selecione um setor"),
   unidadeId: z.string().min(1, "Selecione uma unidade"),
@@ -367,9 +426,7 @@ export const colaboradorUpdateSchema = z.object({
     .string()
     .trim()
     .regex(/^[A-Z]{2}$/, "UF deve ter 2 letras maiúsculas (ex.: MA)"),
-  fotoUrl: z
-    .union([z.string().url("URL inválida"), z.literal(""), z.null()])
-    .optional(),
+  fotoUrl: anexoUrlSchema,
 });
 
 export type ColaboradorInput = z.input<typeof colaboradorSchema>;

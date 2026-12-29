@@ -14,6 +14,7 @@ import { Route as ColaboradoresRouteImport } from './routes/colaboradores'
 import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
 import { Route as DocumentosRouteImport } from './routes/documentos'
 import { Route as EpisRouteImport } from './routes/epis'
+import { Route as FeriasRouteImport } from './routes/ferias'
 import { Route as RelatoriosRouteImport } from './routes/relatorios'
 import { Route as TreinamentosRouteImport } from './routes/treinamentos'
 import { Route as ColaboradoresIndexRouteImport } from './routes/colaboradores.index'
@@ -43,6 +44,11 @@ const DocumentosRoute = DocumentosRouteImport.update({
 const EpisRoute = EpisRouteImport.update({
   id: '/epis',
   path: '/epis',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FeriasRoute = FeriasRouteImport.update({
+  id: '/ferias',
+  path: '/ferias',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RelatoriosRoute = RelatoriosRouteImport.update({
@@ -77,6 +83,7 @@ export interface FileRoutesByFullPath {
   '/configuracoes': typeof ConfiguracoesRoute
   '/documentos': typeof DocumentosRoute
   '/epis': typeof EpisRoute
+  '/ferias': typeof FeriasRoute
   '/relatorios': typeof RelatoriosRoute
   '/treinamentos': typeof TreinamentosRoute
   '/colaboradores/$id': typeof ColaboradoresIdRoute
@@ -88,6 +95,7 @@ export interface FileRoutesByTo {
   '/configuracoes': typeof ConfiguracoesRoute
   '/documentos': typeof DocumentosRoute
   '/epis': typeof EpisRoute
+  '/ferias': typeof FeriasRoute
   '/relatorios': typeof RelatoriosRoute
   '/treinamentos': typeof TreinamentosRoute
   '/colaboradores/$id': typeof ColaboradoresIdRoute
@@ -101,6 +109,7 @@ export interface FileRoutesById {
   '/configuracoes': typeof ConfiguracoesRoute
   '/documentos': typeof DocumentosRoute
   '/epis': typeof EpisRoute
+  '/ferias': typeof FeriasRoute
   '/relatorios': typeof RelatoriosRoute
   '/treinamentos': typeof TreinamentosRoute
   '/colaboradores/$id': typeof ColaboradoresIdRoute
@@ -115,6 +124,7 @@ export interface FileRouteTypes {
     | '/configuracoes'
     | '/documentos'
     | '/epis'
+    | '/ferias'
     | '/relatorios'
     | '/treinamentos'
     | '/colaboradores/$id'
@@ -126,6 +136,7 @@ export interface FileRouteTypes {
     | '/configuracoes'
     | '/documentos'
     | '/epis'
+    | '/ferias'
     | '/relatorios'
     | '/treinamentos'
     | '/colaboradores/$id'
@@ -138,6 +149,7 @@ export interface FileRouteTypes {
     | '/configuracoes'
     | '/documentos'
     | '/epis'
+    | '/ferias'
     | '/relatorios'
     | '/treinamentos'
     | '/colaboradores/$id'
@@ -151,6 +163,7 @@ export interface RootRouteChildren {
   ConfiguracoesRoute: typeof ConfiguracoesRoute
   DocumentosRoute: typeof DocumentosRoute
   EpisRoute: typeof EpisRoute
+  FeriasRoute: typeof FeriasRoute
   RelatoriosRoute: typeof RelatoriosRoute
   TreinamentosRoute: typeof TreinamentosRoute
 }
@@ -190,6 +203,13 @@ declare module '@tanstack/react-router' {
       path: '/epis'
       fullPath: '/epis'
       preLoaderRoute: typeof EpisRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ferias': {
+      id: '/ferias'
+      path: '/ferias'
+      fullPath: '/ferias'
+      preLoaderRoute: typeof FeriasRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/relatorios': {
@@ -252,6 +272,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConfiguracoesRoute: ConfiguracoesRoute,
   DocumentosRoute: DocumentosRoute,
   EpisRoute: EpisRoute,
+  FeriasRoute: FeriasRoute,
   RelatoriosRoute: RelatoriosRoute,
   TreinamentosRoute: TreinamentosRoute,
 }

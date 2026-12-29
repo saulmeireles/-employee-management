@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { UploadFoto } from "../components/UploadFoto";
 import {
   ArrowLeft,
   User,
@@ -22,6 +23,7 @@ import {
   Zap,
   HardHat,
   Clock,
+  Palmtree,
 } from "lucide-react";
 import {
   colaboradorUpdateSchema,
@@ -32,6 +34,7 @@ import {
   type TipoAso,
   type ResultadoAso,
   type TipoAdvertencia,
+  type StatusFerias,
 } from "@gestao/shared";
 import { client } from "../lib/rpc";
 import { getErrorMessage } from "../lib/errors";
@@ -95,6 +98,10 @@ const labelMovimentacao: Record<TipoMovimentacao, string> = {
   treinamento_atualizado: "Treinamento atualizado",
   advertencia_registrada: "Advertência registrada",
   advertencia_atualizada: "Advertência atualizada",
+  ferias_programada: "Férias programadas",
+  ferias_aprovada: "Férias aprovadas",
+  ferias_gozada: "Férias gozadas",
+  ferias_cancelada: "Férias canceladas",
 };
 
 const labelTipoAso: Record<TipoAso, string> = {
@@ -127,6 +134,20 @@ const badgeTipoAdvertencia: Record<TipoAdvertencia, string> = {
   orientacao: "bg-blue-100 text-blue-700",
 };
 
+const labelStatusFerias: Record<StatusFerias, string> = {
+  programada: "Programada",
+  aprovada: "Aprovada",
+  gozada: "Gozada",
+  cancelada: "Cancelada",
+};
+
+const badgeStatusFerias: Record<StatusFerias, string> = {
+  programada: "bg-slate-100 text-slate-700",
+  aprovada: "bg-blue-100 text-blue-700",
+  gozada: "bg-green-100 text-green-700",
+  cancelada: "bg-red-100 text-red-700",
+};
+
 function DetalheColaborador() {
   const { id } = Route.useParams();
   const queryClient = useQueryClient();
@@ -144,6 +165,8 @@ function DetalheColaborador() {
   const [editandoAdvertenciaId, setEditandoAdvertenciaId] = useState<
     string | null
   >(null);
+  const [registrandoFerias, setRegistrandoFerias] = useState(false);
+  const [editandoFeriasId, setEditandoFeriasId] = useState<string | null>(null);
 
   const {
     data: colaborador,
@@ -181,6 +204,11 @@ function DetalheColaborador() {
   const { data: advertenciasDoColab, error: advertenciasError } = useQuery({
     queryKey: ["advertencias", id],
     queryFn: () => client.advertencia.listarPorColaborador({ colaboradorId: id }),
+  });
+
+  const { data: feriasDoColab, error: feriasError } = useQuery({
+    queryKey: ["ferias", id],
+    queryFn: () => client.ferias.listarPorColaborador({ colaboradorId: id }),
   });
 
   const { data: catalogoTreinamentos } = useQuery({
@@ -221,6 +249,7 @@ function DetalheColaborador() {
     queryClient.invalidateQueries({ queryKey: ["asos", id] });
     queryClient.invalidateQueries({ queryKey: ["colaboradorTreinamentos", id] });
     queryClient.invalidateQueries({ queryKey: ["advertencias", id] });
+    queryClient.invalidateQueries({ queryKey: ["ferias", id] });
   };
 
   if (isLoading) return <p className="text-slate-500">Carregando...</p>;
@@ -984,6 +1013,176 @@ function DetalheColaborador() {
         )}
       </div>
 
+      {/* Férias */}
+      <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="flex items-center gap-2 text-base font-semibold text-slate-800">
+            <Palmtree size={18} className="text-slate-400" />
+            Férias
+          </h2>
+          {colaborador.status !== "desligado" && (
+            <button
+              onClick={() => {
+                setRegistrandoFerias((v) => !v);
+                setEditandoFeriasId(null);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+            >
+              <FilePlus size={16} />
+              {registrandoFerias ? "Fechar" : "Programar férias"}
+            </button>
+          )}
+        </div>
+
+        {feriasError && (
+          <p className="text-sm text-red-600">
+            Erro ao carregar férias: {getErrorMessage(feriasError)}
+          </p>
+        )}
+
+        {registrandoFerias && (
+          <FormularioFerias
+            colaboradorId={id}
+            onSucesso={() => {
+              invalidar();
+              setRegistrandoFerias(false);
+            }}
+            onCancelar={() => setRegistrandoFerias(false)}
+          />
+        )}
+
+        {feriasDoColab && feriasDoColab.length === 0 && (
+          <p className="text-sm text-slate-400">
+            Nenhum período de férias registrado.
+          </p>
+        )}
+
+        {feriasDoColab && feriasDoColab.length > 0 && (
+          <ul className="divide-y divide-slate-200">
+            {feriasDoColab.map((f) => {
+              const emEdicao = editandoFeriasId === f.id;
+              return (
+                <li key={f.id} className="py-3 text-sm">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Palmtree size={16} className="text-slate-400" />
+                    <span className="font-medium text-slate-800">
+                      {formatarData(f.dataInicio)} → {formatarData(f.dataFim)}
+                    </span>
+                    <span className="text-xs text-slate-500">
+                      {f.dias} dias
+                    </span>
+                    {f.abono === 1 && (
+                      <span className="rounded-full bg-purple-100 px-2 py-0.5 text-[11px] font-medium text-purple-700">
+                        Abono
+                      </span>
+                    )}
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-xs font-medium ${badgeStatusFerias[f.status]}`}
+                    >
+                      {labelStatusFerias[f.status]}
+                    </span>
+                    <div className="ml-auto flex gap-1">
+                      <button
+                        onClick={() =>
+                          setEditandoFeriasId(emEdicao ? null : f.id)
+                        }
+                        className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-200"
+                      >
+                        <Pencil size={13} />
+                        {emEdicao ? "Fechar" : "Editar"}
+                      </button>
+                      <button
+                        onClick={() => {
+                          if (window.confirm("Excluir este período de férias?")) {
+                            client.ferias
+                              .excluir({ id: f.id })
+                              .then(() => invalidar());
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 rounded-md bg-red-50 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-100"
+                      >
+                        <Trash2 size={13} />
+                        Excluir
+                      </button>
+                    </div>
+                  </div>
+
+                  {f.observacao && (
+                    <p className="ml-7 mt-1 text-xs text-slate-500">
+                      {f.observacao}
+                    </p>
+                  )}
+
+                  {/* Ações de status */}
+                  <div className="ml-7 mt-2 flex flex-wrap gap-1">
+                    {f.status === "programada" && (
+                      <>
+                        <button
+                          onClick={() =>
+                            client.ferias
+                              .mudarStatus({ id: f.id, status: "aprovada" })
+                              .then(() => invalidar())
+                          }
+                          className="rounded-md bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700 hover:bg-blue-100"
+                        >
+                          Aprovar
+                        </button>
+                        <button
+                          onClick={() =>
+                            client.ferias
+                              .mudarStatus({ id: f.id, status: "cancelada" })
+                              .then(() => invalidar())
+                          }
+                          className="rounded-md bg-red-50 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-100"
+                        >
+                          Cancelar
+                        </button>
+                      </>
+                    )}
+                    {f.status === "aprovada" && (
+                      <>
+                        <button
+                          onClick={() =>
+                            client.ferias
+                              .mudarStatus({ id: f.id, status: "gozada" })
+                              .then(() => invalidar())
+                          }
+                          className="rounded-md bg-green-50 px-2.5 py-1 text-xs font-medium text-green-700 hover:bg-green-100"
+                        >
+                          Marcar como gozada
+                        </button>
+                        <button
+                          onClick={() =>
+                            client.ferias
+                              .mudarStatus({ id: f.id, status: "cancelada" })
+                              .then(() => invalidar())
+                          }
+                          className="rounded-md bg-red-50 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-100"
+                        >
+                          Cancelar
+                        </button>
+                      </>
+                    )}
+                  </div>
+
+                  {emEdicao && (
+                    <FormularioFerias
+                      colaboradorId={id}
+                      feriasEditando={f}
+                      onSucesso={() => {
+                        invalidar();
+                        setEditandoFeriasId(null);
+                      }}
+                      onCancelar={() => setEditandoFeriasId(null)}
+                    />
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+
       {/* Histórico */}
       <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="mb-4 flex items-center gap-2 text-base font-semibold text-slate-800">
@@ -1083,7 +1282,7 @@ function StatusValidade({ dataValidade }: { dataValidade: string }) {
 
 // ─── Detalhes de movimentação ──────────────────────────────
 function DetalhesMovimentacao({ detalhes }: { detalhes: string }) {
-  let parsed: Record<string, string | number | null> | null = null;
+  let parsed: Record<string, string | number | boolean | null> | null = null;
   try {
     parsed = JSON.parse(detalhes);
   } catch {
@@ -1144,6 +1343,20 @@ function DetalhesMovimentacao({ detalhes }: { detalhes: string }) {
       ? ` · assinado em ${formatarData(String(parsed.assinadoEm))}`
       : "";
     partes.push(`${tipoLabel}: ${parsed.motivo}${assinatura}`);
+  }
+  if (parsed.feriasId) {
+    if (parsed.dataInicio && parsed.dataFim) {
+      const abono = parsed.abono ? " · com abono" : "";
+      partes.push(
+        `Férias: ${formatarData(String(parsed.dataInicio))} → ${formatarData(
+          String(parsed.dataFim)
+        )} (${parsed.dias} dias)${abono}`
+      );
+    } else if (parsed.statusNovo) {
+      partes.push(
+        `Status: ${labelStatusFerias[parsed.statusNovo as StatusFerias] ?? parsed.statusNovo}`
+      );
+    }
   }
 
   if (partes.length === 0) return null;
@@ -1864,6 +2077,150 @@ function FormularioAdvertencia({
   );
 }
 
+// ─── Formulário de Férias (registrar/editar) ───────────────
+function FormularioFerias({
+  colaboradorId,
+  feriasEditando,
+  onSucesso,
+  onCancelar,
+}: {
+  colaboradorId: string;
+  feriasEditando?: {
+    id: string;
+    dataInicio: string;
+    dataFim: string;
+    abono: number;
+    observacao: string | null;
+  };
+  onSucesso: () => void;
+  onCancelar: () => void;
+}) {
+  const [dataInicio, setDataInicio] = useState(
+    feriasEditando?.dataInicio ?? ""
+  );
+  const [dataFim, setDataFim] = useState(feriasEditando?.dataFim ?? "");
+  const [abono, setAbono] = useState(feriasEditando?.abono === 1);
+  const [observacao, setObservacao] = useState(
+    feriasEditando?.observacao ?? ""
+  );
+
+  const mutation = useMutation({
+    mutationFn: () => {
+      const payload = {
+        dataInicio,
+        dataFim,
+        abono,
+        observacao: observacao.trim() || undefined,
+      };
+      if (feriasEditando) {
+        return client.ferias.atualizar({ id: feriasEditando.id, ...payload });
+      }
+      return client.ferias.registrar({ colaboradorId, ...payload });
+    },
+    onSuccess: onSucesso,
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    mutation.mutate();
+  };
+
+  const inputClass =
+    "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20";
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="mt-3 space-y-4 rounded-lg border border-slate-200 bg-slate-50 p-4"
+    >
+      <h3 className="text-sm font-semibold text-slate-800">
+        {feriasEditando ? "Editar férias" : "Programar férias"}
+      </h3>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-medium text-slate-600">
+            Data de início
+          </label>
+          <input
+            type="date"
+            value={dataInicio}
+            onChange={(e) => setDataInicio(e.target.value)}
+            required
+            className={inputClass}
+          />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-medium text-slate-600">
+            Data de fim
+          </label>
+          <input
+            type="date"
+            min={dataInicio || undefined}
+            value={dataFim}
+            onChange={(e) => setDataFim(e.target.value)}
+            required
+            className={inputClass}
+          />
+        </div>
+
+        <div className="flex items-center gap-2 sm:col-span-2">
+          <input
+            type="checkbox"
+            checked={abono}
+            onChange={(e) => setAbono(e.target.checked)}
+            className="h-4 w-4 accent-blue-600"
+            id="abono"
+          />
+          <label htmlFor="abono" className="text-sm text-slate-700">
+            Abono pecuniário (vender 1/3 — exige período ≥ 20 dias)
+          </label>
+        </div>
+
+        <div className="flex flex-col gap-1 sm:col-span-2">
+          <label className="text-xs font-medium text-slate-600">
+            Observação (opcional)
+          </label>
+          <input
+            value={observacao}
+            onChange={(e) => setObservacao(e.target.value)}
+            placeholder="Ex.: fracionamento, viagem..."
+            className={inputClass}
+          />
+        </div>
+      </div>
+
+      {mutation.error && (
+        <p className="text-sm text-red-600">
+          {getErrorMessage(mutation.error)}
+        </p>
+      )}
+
+      <div className="flex justify-end gap-2">
+        <button
+          type="button"
+          onClick={onCancelar}
+          className="rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+        >
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          disabled={mutation.isPending}
+          className="rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+        >
+          {mutation.isPending
+            ? "Salvando..."
+            : feriasEditando
+            ? "Salvar alterações"
+            : "Programar férias"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
 // ─── Formulário de edição de dados cadastrais ──────────────
 function FormularioEdicaoDados({
   colaborador,
@@ -1885,6 +2242,8 @@ function FormularioEdicaoDados({
   const {
     register,
     handleSubmit,
+    setValue,
+    watch,
     formState: { errors },
   } = useForm<ColaboradorUpdateInput>({
     resolver: zodResolver(colaboradorUpdateSchema),
@@ -1897,6 +2256,8 @@ function FormularioEdicaoDados({
       fotoUrl: colaborador.fotoUrl ?? "",
     },
   });
+
+  const fotoAtual = watch("fotoUrl") ?? "";
 
   const mutation = useMutation({
     mutationFn: (data: ColaboradorUpdateInput) =>
@@ -1970,14 +2331,17 @@ function FormularioEdicaoDados({
           )}
         </div>
 
-        <div className="flex flex-col gap-1 sm:col-span-2">
-          <label className="text-xs font-medium text-slate-600">
-            URL da foto (opcional)
-          </label>
-          <input {...register("fotoUrl")} className={inputClass} />
-          {errors.fotoUrl && (
-            <span className="text-xs text-red-600">{errors.fotoUrl.message}</span>
-          )}
+        <div className="sm:col-span-2">
+          <UploadFoto
+            value={fotoAtual}
+            onChange={(url) =>
+              setValue("fotoUrl", url, {
+                shouldValidate: true,
+                shouldDirty: true,
+              })
+            }
+            erro={errors.fotoUrl?.message}
+          />
         </div>
       </div>
 
