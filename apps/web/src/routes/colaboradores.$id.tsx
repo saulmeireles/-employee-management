@@ -205,6 +205,10 @@ function DetalheColaborador() {
     (i) => !idsEmPosse.has(i.id)
   );
 
+  const asosDoColab = asos ?? [];
+  const temAsoAdmissional = asosDoColab.some((a) => a.tipo === "admissional");
+  const temAsoDemissional = asosDoColab.some((a) => a.tipo === "demissional");
+
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
@@ -278,7 +282,7 @@ function DetalheColaborador() {
               )}
             </div>
 
-            <div className="mt-4">
+            <div className="mt-4 flex flex-wrap items-center gap-2">
               <button
                 onClick={() => setEditando((v) => !v)}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
@@ -286,6 +290,18 @@ function DetalheColaborador() {
                 <Pencil size={14} />
                 {editando ? "Fechar edição" : "Editar dados"}
               </button>
+
+              {temAsoAdmissional ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-700">
+                  <CheckCircle2 size={13} />
+                  ASO admissional em dia
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-yellow-100 px-2.5 py-0.5 text-xs font-medium text-yellow-800">
+                  <AlertTriangle size={13} />
+                  ASO admissional pendente
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -351,6 +367,7 @@ function DetalheColaborador() {
               cargos={cargos ?? []}
               setores={setores ?? []}
               unidades={unidades ?? []}
+              temAsoDemissional={temAsoDemissional}
               onSucesso={() => {
                 invalidar();
                 setAcao(null);
@@ -1448,6 +1465,7 @@ function FormularioAcao({
   cargos,
   setores,
   unidades,
+  temAsoDemissional,
   onSucesso,
   onCancelar,
 }: {
@@ -1456,6 +1474,7 @@ function FormularioAcao({
   cargos: { id: string; nome: string }[];
   setores: { id: string; nome: string }[];
   unidades: { id: string; nome: string }[];
+  temAsoDemissional?: boolean;
   onSucesso: () => void;
   onCancelar: () => void;
 }) {
@@ -1526,6 +1545,14 @@ function FormularioAcao({
         {acao === "transferir" && "Transferir (unidade/setor)"}
         {acao === "demitir" && "Demitir colaborador"}
       </h3>
+
+      {acao === "demitir" && temAsoDemissional === false && (
+        <p className="rounded-md border border-yellow-200 bg-yellow-50 px-3 py-2 text-xs text-yellow-800">
+          ⚠ Atenção: não há ASO demissional registrado para este colaborador. A
+          demissão será registrada mesmo assim — recomendamos registrar o ASO
+          demissional.
+        </p>
+      )}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {acao === "mudarCargo" && (
