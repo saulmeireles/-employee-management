@@ -58,6 +58,23 @@ import {
   listarAsosVencendo,
 } from "./routers/aso";
 
+import {
+  listarTreinamentos,
+  obterTreinamento,
+  criarTreinamento,
+  atualizarTreinamento,
+  excluirTreinamento,
+} from "./routers/treinamento";
+
+import {
+  listarPorColaborador as listarTreinamentosPorColaborador,
+  listarTodos as listarTodosTreinamentos,
+  listarVencendo as listarTreinamentosVencendo,
+  registrar as registrarTreinamento,
+  atualizar as atualizarTreinamentoColaborador,
+  excluir as excluirTreinamentoColaborador,
+} from "./routers/colaboradorTreinamento";
+
 import { cargos, setores, unidades } from "./db/schema";
 
 const app = new Hono();
@@ -128,6 +145,21 @@ const router = {
     atualizar: atualizarAso,
     excluir: excluirAso,
     listarVencendo: listarAsosVencendo,
+  },
+  treinamento: {
+    listar: listarTreinamentos,
+    obter: obterTreinamento,
+    criar: criarTreinamento,
+    atualizar: atualizarTreinamento,
+    excluir: excluirTreinamento,
+  },
+  colaboradorTreinamento: {
+    listarPorColaborador: listarTreinamentosPorColaborador,
+    listarTodos: listarTodosTreinamentos,
+    listarVencendo: listarTreinamentosVencendo,
+    registrar: registrarTreinamento,
+    atualizar: atualizarTreinamentoColaborador,
+    excluir: excluirTreinamentoColaborador,
   },
 };
 

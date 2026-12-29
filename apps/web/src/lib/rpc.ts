@@ -16,6 +16,12 @@ import type {
   Aso,
   AsoInput,
   AsoUpdateInput,
+  Treinamento,
+  TreinamentoInput,
+  TreinamentoUpdateInput,
+  ColaboradorTreinamento,
+  ColaboradorTreinamentoInput,
+  ColaboradorTreinamentoUpdateInput,
 } from "@gestao/shared";
 
 export interface RequisitoItem {
@@ -26,6 +32,13 @@ export interface RequisitoItem {
 }
 
 export type AsoDetalhado = Aso & {
+  colaboradorNome: string;
+  colaboradorMatricula: string;
+};
+
+export type TreinamentoDetalhado = ColaboradorTreinamento & {
+  treinamentoNome: string;
+  treinamentoNorma: string | null;
   colaboradorNome: string;
   colaboradorMatricula: string;
 };
@@ -164,6 +177,21 @@ export interface AppRouter {
     atualizar: (input: AsoUpdateInput & { id: string }) => Promise<AsoDetalhado>;
     excluir: (input: { id: string }) => Promise<{ sucesso: boolean }>;
     listarVencendo: (input?: { dias: number }) => Promise<AsoDetalhado[]>;
+  };
+  treinamento: {
+    listar: () => Promise<Treinamento[]>;
+    obter: (input: { id: string }) => Promise<Treinamento>;
+    criar: (input: TreinamentoInput) => Promise<Treinamento>;
+    atualizar: (input: TreinamentoUpdateInput & { id: string }) => Promise<Treinamento>;
+    excluir: (input: { id: string }) => Promise<{ sucesso: boolean }>;
+  };
+  colaboradorTreinamento: {
+    listarPorColaborador: (input: { colaboradorId: string }) => Promise<TreinamentoDetalhado[]>;
+    listarTodos: () => Promise<TreinamentoDetalhado[]>;
+    listarVencendo: (input?: { dias: number }) => Promise<TreinamentoDetalhado[]>;
+    registrar: (input: ColaboradorTreinamentoInput) => Promise<TreinamentoDetalhado>;
+    atualizar: (input: ColaboradorTreinamentoUpdateInput & { id: string }) => Promise<TreinamentoDetalhado>;
+    excluir: (input: { id: string }) => Promise<{ sucesso: boolean }>;
   };
 }
 

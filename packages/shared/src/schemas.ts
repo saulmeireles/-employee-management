@@ -16,6 +16,8 @@ export const tipoMovimentacaoSchema = z.enum([
   "devolucao_item",
   "aso_registrado",
   "aso_atualizado",
+  "treinamento_registrado",
+  "treinamento_atualizado",
 ]);
 
 // ─── Catálogos ─────────────────────────────────────────────
@@ -263,3 +265,89 @@ export const movimentacaoInputSchema = z.object({
 export type Movimentacao = z.infer<typeof movimentacaoSchema>;
 export type MovimentacaoInput = z.infer<typeof movimentacaoInputSchema>;
 export type TipoMovimentacao = z.infer<typeof tipoMovimentacaoSchema>;
+
+// ─── Treinamentos / Certificações ──────────────────────────
+export const treinamentoSchema = z.object({
+  id: z.string(),
+  nome: z.string(),
+  norma: z.string().nullable(),
+  validadeMeses: z.number().int().nullable(),
+  cargaHoraria: z.number().int().nullable(),
+  ativo: z.number(),
+  criadoEm: z.string(),
+});
+
+export const treinamentoInputSchema = z.object({
+  nome: z
+    .string()
+    .trim()
+    .min(2, "Nome deve ter pelo menos 2 caracteres")
+    .max(80, "Nome deve ter no máximo 80 caracteres"),
+  norma: z.string().trim().nullable().optional(),
+  validadeMeses: z
+    .number()
+    .int("Informe um número inteiro de meses")
+    .min(1, "Validade deve ser de pelo menos 1 mês")
+    .nullable()
+    .optional(),
+  cargaHoraria: z
+    .number()
+    .int("Informe um número inteiro de horas")
+    .min(1, "Carga horária deve ser de pelo menos 1 hora")
+    .nullable()
+    .optional(),
+  ativo: z.number().optional(),
+});
+
+export const treinamentoUpdateSchema = treinamentoInputSchema
+  .partial()
+  .extend({ id: z.string() });
+
+export const colaboradorTreinamentoSchema = z.object({
+  id: z.string(),
+  colaboradorId: z.string(),
+  treinamentoId: z.string(),
+  dataRealizacao: z.string(),
+  dataValidade: z.string().nullable(),
+  instrutor: z.string().nullable(),
+  observacao: z.string().nullable(),
+  certificadoUrl: z.string().nullable(),
+  criadoEm: z.string(),
+});
+
+export const colaboradorTreinamentoInputSchema = z.object({
+  colaboradorId: z.string(),
+  treinamentoId: z.string().min(1, "Selecione um treinamento"),
+  dataRealizacao: z
+    .string()
+    .min(1, "Data de realização obrigatória")
+    .refine((v) => !Number.isNaN(Date.parse(v)), "Data de realização inválida"),
+  dataValidade: z
+    .string()
+    .optional()
+    .refine(
+      (v) => !v || !Number.isNaN(Date.parse(v)),
+      "Data de validade inválida"
+    ),
+  instrutor: z.string().trim().optional(),
+  observacao: z.string().trim().optional(),
+  certificadoUrl: urlArquivoSchema,
+});
+
+export const colaboradorTreinamentoUpdateSchema =
+  colaboradorTreinamentoInputSchema
+    .omit({ colaboradorId: true })
+    .extend({ id: z.string() });
+
+export type Treinamento = z.infer<typeof treinamentoSchema>;
+export type TreinamentoInput = z.infer<typeof treinamentoInputSchema>;
+export type TreinamentoUpdateInput = z.infer<typeof treinamentoUpdateSchema>;
+export type ColaboradorTreinamento = z.infer<
+  typeof colaboradorTreinamentoSchema
+>;
+export type ColaboradorTreinamentoInput = z.infer<
+  typeof colaboradorTreinamentoInputSchema
+>;
+export type ColaboradorTreinamentoUpdateInput = z.infer<
+  typeof colaboradorTreinamentoUpdateSchema
+>;

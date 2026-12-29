@@ -77,6 +77,15 @@ export function criarRotasUpload() {
     )
   );
 
+  // POST /upload/certificado — recebe multipart/form-data com campo "file" (PDF/JPEG/PNG)
+  app.post(
+    "/upload/certificado",
+    criarHandlerUpload(
+      MIME_PERMITIDOS,
+      "Tipo de arquivo não permitido. Use PDF, JPEG ou PNG."
+    )
+  );
+
   // GET /uploads/:filename — serve o arquivo (protege contra path traversal)
   app.get("/uploads/:filename", (c) => {
     const filename = c.req.param("filename");

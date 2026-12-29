@@ -15,6 +15,7 @@ import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
 import { Route as DocumentosRouteImport } from './routes/documentos'
 import { Route as EpisRouteImport } from './routes/epis'
 import { Route as RelatoriosRouteImport } from './routes/relatorios'
+import { Route as TreinamentosRouteImport } from './routes/treinamentos'
 import { Route as ColaboradoresIndexRouteImport } from './routes/colaboradores.index'
 import { Route as ColaboradoresIdRouteImport } from './routes/colaboradores.$id'
 import { Route as ColaboradoresNovoRouteImport } from './routes/colaboradores.novo'
@@ -49,6 +50,11 @@ const RelatoriosRoute = RelatoriosRouteImport.update({
   path: '/relatorios',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TreinamentosRoute = TreinamentosRouteImport.update({
+  id: '/treinamentos',
+  path: '/treinamentos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ColaboradoresIndexRoute = ColaboradoresIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -72,6 +78,7 @@ export interface FileRoutesByFullPath {
   '/documentos': typeof DocumentosRoute
   '/epis': typeof EpisRoute
   '/relatorios': typeof RelatoriosRoute
+  '/treinamentos': typeof TreinamentosRoute
   '/colaboradores/$id': typeof ColaboradoresIdRoute
   '/colaboradores/novo': typeof ColaboradoresNovoRoute
   '/colaboradores/': typeof ColaboradoresIndexRoute
@@ -82,6 +89,7 @@ export interface FileRoutesByTo {
   '/documentos': typeof DocumentosRoute
   '/epis': typeof EpisRoute
   '/relatorios': typeof RelatoriosRoute
+  '/treinamentos': typeof TreinamentosRoute
   '/colaboradores/$id': typeof ColaboradoresIdRoute
   '/colaboradores/novo': typeof ColaboradoresNovoRoute
   '/colaboradores': typeof ColaboradoresIndexRoute
@@ -94,6 +102,7 @@ export interface FileRoutesById {
   '/documentos': typeof DocumentosRoute
   '/epis': typeof EpisRoute
   '/relatorios': typeof RelatoriosRoute
+  '/treinamentos': typeof TreinamentosRoute
   '/colaboradores/$id': typeof ColaboradoresIdRoute
   '/colaboradores/novo': typeof ColaboradoresNovoRoute
   '/colaboradores/': typeof ColaboradoresIndexRoute
@@ -107,6 +116,7 @@ export interface FileRouteTypes {
     | '/documentos'
     | '/epis'
     | '/relatorios'
+    | '/treinamentos'
     | '/colaboradores/$id'
     | '/colaboradores/novo'
     | '/colaboradores/'
@@ -117,6 +127,7 @@ export interface FileRouteTypes {
     | '/documentos'
     | '/epis'
     | '/relatorios'
+    | '/treinamentos'
     | '/colaboradores/$id'
     | '/colaboradores/novo'
     | '/colaboradores'
@@ -128,6 +139,7 @@ export interface FileRouteTypes {
     | '/documentos'
     | '/epis'
     | '/relatorios'
+    | '/treinamentos'
     | '/colaboradores/$id'
     | '/colaboradores/novo'
     | '/colaboradores/'
@@ -140,6 +152,7 @@ export interface RootRouteChildren {
   DocumentosRoute: typeof DocumentosRoute
   EpisRoute: typeof EpisRoute
   RelatoriosRoute: typeof RelatoriosRoute
+  TreinamentosRoute: typeof TreinamentosRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -184,6 +197,13 @@ declare module '@tanstack/react-router' {
       path: '/relatorios'
       fullPath: '/relatorios'
       preLoaderRoute: typeof RelatoriosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/treinamentos': {
+      id: '/treinamentos'
+      path: '/treinamentos'
+      fullPath: '/treinamentos'
+      preLoaderRoute: typeof TreinamentosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/colaboradores/': {
@@ -233,6 +253,7 @@ const rootRouteChildren: RootRouteChildren = {
   DocumentosRoute: DocumentosRoute,
   EpisRoute: EpisRoute,
   RelatoriosRoute: RelatoriosRoute,
+  TreinamentosRoute: TreinamentosRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

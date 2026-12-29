@@ -4,12 +4,19 @@ import { client } from "../lib/rpc";
 import { CatalogoManager } from "../components/CatalogoManager";
 import { ItemManager } from "../components/ItemManager";
 import { RequisitosManager } from "../components/RequisitosManager";
+import { TreinamentoManager } from "../components/TreinamentoManager";
 
 export const Route = createFileRoute("/configuracoes")({
   component: Configuracoes,
 });
 
-type Aba = "cargos" | "setores" | "unidades" | "itens" | "requisitos";
+type Aba =
+  | "cargos"
+  | "setores"
+  | "unidades"
+  | "itens"
+  | "requisitos"
+  | "treinamentos";
 
 function Configuracoes() {
   const [aba, setAba] = useState<Aba>("cargos");
@@ -20,6 +27,7 @@ function Configuracoes() {
     { id: "unidades", label: "Unidades" },
     { id: "itens", label: "Itens (EPI/Fardamento)" },
     { id: "requisitos", label: "Obrigatórios por setor" },
+    { id: "treinamentos", label: "Treinamentos" },
   ];
 
   return (
@@ -59,6 +67,7 @@ function Configuracoes() {
         )}
         {aba === "itens" && <ItemManager />}
         {aba === "requisitos" && <RequisitosManager />}
+        {aba === "treinamentos" && <TreinamentoManager />}
       </div>
     </div>
   );

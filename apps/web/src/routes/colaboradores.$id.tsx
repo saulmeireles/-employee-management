@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { Controller, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ArrowLeft,
@@ -17,6 +17,7 @@ import {
   FilePlus,
   FileText,
   Trash2,
+  GraduationCap,
 } from "lucide-react";
 import {
   colaboradorUpdateSchema,
@@ -30,7 +31,6 @@ import {
 import { client } from "../lib/rpc";
 import { getErrorMessage } from "../lib/errors";
 import { formatarData } from "../lib/format";
-import { UploadFoto } from "../components/UploadFoto";
 
 export const Route = createFileRoute("/colaboradores/$id")({
   component: DetalheColaborador,
@@ -86,6 +86,8 @@ const labelMovimentacao: Record<TipoMovimentacao, string> = {
   devolucao_item: "Devolução de item",
   aso_registrado: "ASO registrado",
   aso_atualizado: "ASO atualizado",
+  treinamento_registrado: "Treinamento registrado",
+  treinamento_atualizado: "Treinamento atualizado",
 };
 
 const labelTipoAso: Record<TipoAso, string> = {
@@ -117,6 +119,10 @@ function DetalheColaborador() {
   const [devolvendoId, setDevolvendoId] = useState<string | null>(null);
   const [registrandoAso, setRegistrandoAso] = useState(false);
   const [editandoAsoId, setEditandoAsoId] = useState<string | null>(null);
+  const [registrandoTreinamento, setRegistrandoTreinamento] = useState(false);
+  const [editandoTreinamentoId, setEditandoTreinamentoId] = useState<
+    string | null
+  >(null);
 
   const {
     data: colaborador,
@@ -141,6 +147,19 @@ function DetalheColaborador() {
   const { data: asos, error: asosError } = useQuery({
     queryKey: ["asos", id],
     queryFn: () => client.aso.listarPorColaborador({ colaboradorId: id }),
+  });
+
+  const { data: treinamentosDoColab, error: treinamentosError } = useQuery({
+    queryKey: ["colaboradorTreinamentos", id],
+    queryFn: () =>
+      client.colaboradorTreinamento.listarPorColaborador({
+        colaboradorId: id,
+      }),
+  });
+
+  const { data: catalogoTreinamentos } = useQuery({
+    queryKey: ["treinamentos"],
+    queryFn: () => client.treinamento.listar(),
   });
 
   const { data: itens } = useQuery({
@@ -174,6 +193,7 @@ function DetalheColaborador() {
     queryClient.invalidateQueries({ queryKey: ["movimentacoes", id] });
     queryClient.invalidateQueries({ queryKey: ["entregas", id] });
     queryClient.invalidateQueries({ queryKey: ["asos", id] });
+    queryClient.invalidateQueries({ queryKey: ["colaboradorTreinamentos", id] });
   };
 
   if (isLoading) return <p className="text-slate-500">Carregando...</p>;
@@ -608,7 +628,9 @@ function DetalheColaborador() {
                       <button
                         onClick={() => {
                           if (window.confirm("Excluir este ASO?")) {
-                            client.aso.excluir({ id: a.id }).then(() => invalidar());
+                            client.aso
+                              .excluir({ id: a.id })
+                              .then(() => invalidar());
                           }
                         }}
                         className="inline-flex items-center gap-1 rounded-md bg-red-50 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-100"
@@ -655,6 +677,148 @@ function DetalheColaborador() {
         )}
       </div>
 
+      {/* Treinamentos / Certificações */}
+      <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="flex items-center gap-2 text-base font-semibold text-slate-800">
+            <GraduationCap size={18} className="text-slate-400" />
+            Treinamentos / Certificações
+          </h2>
+          <button
+            onClick={() => {
+              setRegistrandoTreinamento((v) => !v);
+              setEditandoTreinamentoId(null);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+          >
+            <FilePlus size={16} />
+            {registrandoTreinamento ? "Fechar" : "Registrar treinamento"}
+          </button>
+        </div>
+
+        {treinamentosError && (
+          <p className="text-sm text-red-600">
+            Erro ao carregar treinamentos:{" "}
+            {getErrorMessage(treinamentosError)}
+          </p>
+        )}
+
+        {registrandoTreinamento && (
+          <FormularioTreinamento
+            colaboradorId={id}
+            treinamentos={catalogoTreinamentos ?? []}
+            onSucesso={() => {
+              invalidar();
+              setRegistrandoTreinamento(false);
+            }}
+            onCancelar={() => setRegistrandoTreinamento(false)}
+          />
+        )}
+
+        {treinamentosDoColab && treinamentosDoColab.length === 0 && (
+          <p className="text-sm text-slate-400">
+            Nenhum treinamento registrado.
+          </p>
+        )}
+
+        {treinamentosDoColab && treinamentosDoColab.length > 0 && (
+          <ul className="divide-y divide-slate-200">
+            {treinamentosDoColab.map((t) => {
+              const emEdicao = editandoTreinamentoId === t.id;
+              return (
+                <li key={t.id} className="py-3 text-sm">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <GraduationCap size={16} className="text-slate-400" />
+                    <span className="font-medium text-slate-800">
+                      {t.treinamentoNome}
+                    </span>
+                    {t.treinamentoNorma && (
+                      <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[11px] font-semibold text-blue-700">
+                        {t.treinamentoNorma}
+                      </span>
+                    )}
+                    <span className="text-xs text-slate-500">
+                      Realização: {formatarData(t.dataRealizacao)}
+                    </span>
+                    {t.dataValidade ? (
+                      <StatusValidade dataValidade={t.dataValidade} />
+                    ) : (
+                      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+                        Sem validade
+                      </span>
+                    )}
+                    <div className="ml-auto flex gap-1">
+                      <button
+                        onClick={() =>
+                          setEditandoTreinamentoId(emEdicao ? null : t.id)
+                        }
+                        className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-200"
+                      >
+                        <Pencil size={13} />
+                        {emEdicao ? "Fechar" : "Editar"}
+                      </button>
+                      <button
+                        onClick={() => {
+                          if (
+                            window.confirm(
+                              "Excluir este registro de treinamento?"
+                            )
+                          ) {
+                            client.colaboradorTreinamento
+                              .excluir({ id: t.id })
+                              .then(() => invalidar());
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 rounded-md bg-red-50 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-100"
+                      >
+                        <Trash2 size={13} />
+                        Excluir
+                      </button>
+                    </div>
+                  </div>
+
+                  {t.instrutor && (
+                    <p className="ml-7 mt-1 text-xs text-slate-500">
+                      Instrutor: {t.instrutor}
+                    </p>
+                  )}
+                  {t.observacao && (
+                    <p className="ml-7 mt-1 text-xs text-slate-500">
+                      {t.observacao}
+                    </p>
+                  )}
+                  {t.certificadoUrl && (
+                    <p className="ml-7 mt-1 text-xs">
+                      <a
+                        href={t.certificadoUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-blue-600 hover:underline"
+                      >
+                        Ver certificado
+                      </a>
+                    </p>
+                  )}
+
+                  {emEdicao && (
+                    <FormularioTreinamento
+                      colaboradorId={id}
+                      treinamentos={catalogoTreinamentos ?? []}
+                      treinamentoEditando={t}
+                      onSucesso={() => {
+                        invalidar();
+                        setEditandoTreinamentoId(null);
+                      }}
+                      onCancelar={() => setEditandoTreinamentoId(null)}
+                    />
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+
       {/* Histórico */}
       <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="mb-4 text-base font-semibold text-slate-800">
@@ -663,7 +827,8 @@ function DetalheColaborador() {
 
         {movimentacoesError && (
           <p className="text-sm text-red-600">
-            Erro ao carregar movimentações: {getErrorMessage(movimentacoesError)}
+            Erro ao carregar movimentações:{" "}
+            {getErrorMessage(movimentacoesError)}
           </p>
         )}
 
@@ -723,7 +888,7 @@ function StatusCa({ caValidade }: { caValidade: string }) {
   );
 }
 
-// ─── Status de validade de ASO ─────────────────────────────
+// ─── Status de validade (ASO / treinamento) ────────────────
 function StatusValidade({ dataValidade }: { dataValidade: string }) {
   const hoje = new Date().toISOString().slice(0, 10);
   const em30dias = new Date();
@@ -786,6 +951,19 @@ function DetalhesMovimentacao({ detalhes }: { detalhes: string }) {
           ? ` · validade ${formatarData(String(parsed.dataValidade))}`
           : ""
       }`
+    );
+  }
+  if (parsed.treinamentoNome) {
+    const norma = parsed.norma ? ` (${parsed.norma})` : "";
+    const validade = parsed.dataValidade
+      ? ` · validade ${formatarData(String(parsed.dataValidade))}`
+      : "";
+    partes.push(
+      `Treinamento: ${parsed.treinamentoNome}${norma}${
+        parsed.dataRealizacao
+          ? ` · realizado ${formatarData(String(parsed.dataRealizacao))}`
+          : ""
+      }${validade}`
     );
   }
 
@@ -1022,6 +1200,266 @@ function FormularioAso({
   );
 }
 
+// ─── Formulário de Treinamento (registrar/editar) ──────────
+function FormularioTreinamento({
+  colaboradorId,
+  treinamentos,
+  treinamentoEditando,
+  onSucesso,
+  onCancelar,
+}: {
+  colaboradorId: string;
+  treinamentos: {
+    id: string;
+    nome: string;
+    norma: string | null;
+    validadeMeses: number | null;
+    ativo: number;
+  }[];
+  treinamentoEditando?: {
+    id: string;
+    treinamentoId: string;
+    dataRealizacao: string;
+    dataValidade: string | null;
+    instrutor: string | null;
+    observacao: string | null;
+    certificadoUrl: string | null;
+  };
+  onSucesso: () => void;
+  onCancelar: () => void;
+}) {
+  const [treinamentoId, setTreinamentoId] = useState(
+    treinamentoEditando?.treinamentoId ?? ""
+  );
+  const [dataRealizacao, setDataRealizacao] = useState(
+    treinamentoEditando?.dataRealizacao ?? new Date().toISOString().split("T")[0]
+  );
+  const [dataValidade, setDataValidade] = useState(
+    treinamentoEditando?.dataValidade ?? ""
+  );
+  const [instrutor, setInstrutor] = useState(
+    treinamentoEditando?.instrutor ?? ""
+  );
+  const [observacao, setObservacao] = useState(
+    treinamentoEditando?.observacao ?? ""
+  );
+  const [certificadoUrl, setCertificadoUrl] = useState(
+    treinamentoEditando?.certificadoUrl ?? ""
+  );
+  const [enviando, setEnviando] = useState(false);
+  const [erroUpload, setErroUpload] = useState<string | null>(null);
+
+  const selecionado = treinamentos.find((t) => t.id === treinamentoId);
+
+  async function enviarCertificado(file: File) {
+    setErroUpload(null);
+    setEnviando(true);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const resp = await fetch("/upload/certificado", {
+        method: "POST",
+        body: form,
+      });
+      const json = await resp.json();
+      if (!resp.ok) {
+        setErroUpload(json?.error ?? "Falha no upload.");
+        return;
+      }
+      setCertificadoUrl(json.url);
+    } catch {
+      setErroUpload("Falha de rede no upload.");
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  const mutation = useMutation({
+    mutationFn: () => {
+      const payload = {
+        treinamentoId,
+        dataRealizacao,
+        dataValidade: dataValidade || undefined,
+        instrutor: instrutor.trim() || undefined,
+        observacao: observacao.trim() || undefined,
+        certificadoUrl: certificadoUrl.trim() || undefined,
+      };
+      if (treinamentoEditando) {
+        return client.colaboradorTreinamento.atualizar({
+          id: treinamentoEditando.id,
+          ...payload,
+        });
+      }
+      return client.colaboradorTreinamento.registrar({
+        colaboradorId,
+        ...payload,
+      });
+    },
+    onSuccess: onSucesso,
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    mutation.mutate();
+  };
+
+  const inputClass =
+    "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20";
+
+  return (
+    <form
+      onSubmit={handleSubmit}
+      className="mt-3 space-y-4 rounded-lg border border-slate-200 bg-slate-50 p-4"
+    >
+      <h3 className="text-sm font-semibold text-slate-800">
+        {treinamentoEditando
+          ? "Editar registro de treinamento"
+          : "Registrar treinamento"}
+      </h3>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="flex flex-col gap-1 sm:col-span-2">
+          <label className="text-xs font-medium text-slate-600">
+            Treinamento
+          </label>
+          <select
+            value={treinamentoId}
+            onChange={(e) => setTreinamentoId(e.target.value)}
+            required
+            className={inputClass}
+          >
+            <option value="">Selecione um treinamento</option>
+            {treinamentos
+              .filter((t) => t.ativo === 1 || t.id === treinamentoId)
+              .map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.nome}
+                  {t.norma ? ` — ${t.norma}` : ""}
+                  {t.validadeMeses ? ` (reciclagem ${t.validadeMeses}m)` : ""}
+                </option>
+              ))}
+          </select>
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-medium text-slate-600">
+            Data de realização
+          </label>
+          <input
+            type="date"
+            value={dataRealizacao}
+            onChange={(e) => setDataRealizacao(e.target.value)}
+            required
+            className={inputClass}
+          />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-medium text-slate-600">
+            Validade (opcional)
+          </label>
+          <input
+            type="date"
+            min={dataRealizacao}
+            value={dataValidade}
+            onChange={(e) => setDataValidade(e.target.value)}
+            className={inputClass}
+          />
+          {!dataValidade && selecionado?.validadeMeses ? (
+            <p className="text-[11px] text-slate-500">
+              Se vazio, será calculada pela validade do treinamento (
+              {selecionado.validadeMeses} meses).
+            </p>
+          ) : null}
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-medium text-slate-600">
+            Instrutor (opcional)
+          </label>
+          <input
+            value={instrutor}
+            onChange={(e) => setInstrutor(e.target.value)}
+            placeholder="Ex.: João Silva"
+            className={inputClass}
+          />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-medium text-slate-600">
+            Observação (opcional)
+          </label>
+          <input
+            value={observacao}
+            onChange={(e) => setObservacao(e.target.value)}
+            placeholder="Ex.: turma 3, carga 8h..."
+            className={inputClass}
+          />
+        </div>
+
+        <div className="flex flex-col gap-1 sm:col-span-2">
+          <label className="text-xs font-medium text-slate-600">
+            Certificado (PDF, JPEG ou PNG — até 5 MB)
+          </label>
+          <input
+            type="file"
+            accept="application/pdf,image/jpeg,image/png"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) enviarCertificado(f);
+            }}
+            className="text-sm file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-slate-700 hover:file:bg-slate-200"
+          />
+          {enviando && (
+            <p className="text-xs text-slate-500">Enviando arquivo...</p>
+          )}
+          {erroUpload && <p className="text-xs text-red-600">{erroUpload}</p>}
+          {certificadoUrl && (
+            <p className="text-xs text-green-700">
+              Certificado enviado:{" "}
+              <a
+                href={certificadoUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="underline"
+              >
+                abrir arquivo
+              </a>
+            </p>
+          )}
+        </div>
+      </div>
+
+      {mutation.error && (
+        <p className="text-sm text-red-600">
+          {getErrorMessage(mutation.error)}
+        </p>
+      )}
+
+      <div className="flex justify-end gap-2">
+        <button
+          type="button"
+          onClick={onCancelar}
+          className="rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+        >
+          Cancelar
+        </button>
+        <button
+          type="submit"
+          disabled={mutation.isPending || enviando}
+          className="rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+        >
+          {mutation.isPending
+            ? "Salvando..."
+            : treinamentoEditando
+            ? "Salvar alterações"
+            : "Registrar treinamento"}
+        </button>
+      </div>
+    </form>
+  );
+}
+
 // ─── Formulário de edição de dados cadastrais ──────────────
 function FormularioEdicaoDados({
   colaborador,
@@ -1040,11 +1478,8 @@ function FormularioEdicaoDados({
   onSucesso: () => void;
   onCancelar: () => void;
 }) {
-  const [enviandoFoto, setEnviandoFoto] = useState(false);
-
   const {
     register,
-    control,
     handleSubmit,
     formState: { errors },
   } = useForm<ColaboradorUpdateInput>({
@@ -1131,19 +1566,14 @@ function FormularioEdicaoDados({
           )}
         </div>
 
-        <div className="sm:col-span-2">
-          <Controller
-            name="fotoUrl"
-            control={control}
-            render={({ field }) => (
-              <UploadFoto
-                value={field.value}
-                onChange={field.onChange}
-                erro={errors.fotoUrl?.message}
-                onEnviandoChange={setEnviandoFoto}
-              />
-            )}
-          />
+        <div className="flex flex-col gap-1 sm:col-span-2">
+          <label className="text-xs font-medium text-slate-600">
+            URL da foto (opcional)
+          </label>
+          <input {...register("fotoUrl")} className={inputClass} />
+          {errors.fotoUrl && (
+            <span className="text-xs text-red-600">{errors.fotoUrl.message}</span>
+          )}
         </div>
       </div>
 
@@ -1163,7 +1593,7 @@ function FormularioEdicaoDados({
         </button>
         <button
           type="submit"
-          disabled={mutation.isPending || enviandoFoto}
+          disabled={mutation.isPending}
           className="rounded-lg bg-blue-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
         >
           {mutation.isPending ? "Salvando..." : "Salvar alterações"}

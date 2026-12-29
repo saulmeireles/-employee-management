@@ -9,6 +9,7 @@ import {
   X,
   HardHat,
   FileText,
+  GraduationCap,
 } from "lucide-react";
 
 interface SidebarProps {
@@ -21,6 +22,7 @@ const itensMenu = [
   { to: "/colaboradores", label: "Colaboradores", icon: Users },
   { to: "/epis", label: "EPIs e Fardamentos", icon: HardHat },
   { to: "/documentos", label: "Documentos / ASO", icon: FileText },
+  { to: "/treinamentos", label: "Treinamentos", icon: GraduationCap },
   { to: "/relatorios", label: "Relatórios", icon: BarChart3 },
   { to: "/configuracoes", label: "Configurações", icon: Settings },
 ] as const;

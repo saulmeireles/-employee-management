@@ -83,6 +83,11 @@ function Dashboard() {
     queryFn: () => client.aso.listarTodos(),
   });
 
+  const { data: treinamentosTodos } = useQuery({
+    queryKey: ["colaboradorTreinamentosTodos"],
+    queryFn: () => client.colaboradorTreinamento.listarTodos(),
+  });
+
   if (isLoading) return <p className="text-slate-500">Carregando...</p>;
 
   const total = colaboradores?.length ?? 0;
@@ -165,6 +170,17 @@ function Dashboard() {
       a.dataValidade <= limite30ISO
   ).length;
 
+  // Treinamentos
+  const treinamentosVencidos = (treinamentosTodos ?? []).filter(
+    (t) => t.dataValidade && t.dataValidade < hoje
+  ).length;
+  const treinamentosVencendo = (treinamentosTodos ?? []).filter(
+    (t) =>
+      t.dataValidade &&
+      t.dataValidade >= hoje &&
+      t.dataValidade <= limite30ISO
+  ).length;
+
   const cardsColaborador = [
     { label: "Total", valor: total, cor: "border-t-blue-500" },
     { label: "Ativos", valor: ativos, cor: "border-t-green-500" },
@@ -182,6 +198,24 @@ function Dashboard() {
     { label: "ASOs registrados", valor: asos?.length ?? 0, cor: "border-t-blue-500" },
     { label: "ASOs vencidos", valor: asosVencidos, cor: "border-t-red-500" },
     { label: "ASOs vencendo (30d)", valor: asosVencendo, cor: "border-t-yellow-500" },
+  ];
+
+  const cardsTreinamento = [
+    {
+      label: "Treinamentos registrados",
+      valor: treinamentosTodos?.length ?? 0,
+      cor: "border-t-blue-500",
+    },
+    {
+      label: "Vencidos",
+      valor: treinamentosVencidos,
+      cor: "border-t-red-500",
+    },
+    {
+      label: "Vencendo (30d)",
+      valor: treinamentosVencendo,
+      cor: "border-t-yellow-500",
+    },
   ];
 
   return (
@@ -204,6 +238,17 @@ function Dashboard() {
           <span>
             {asosVencidos} ASO(s) vencido(s).{" "}
             <Link to="/documentos" className="font-semibold underline">
+              Ver detalhes
+            </Link>
+          </span>
+        </div>
+      )}
+      {treinamentosVencidos > 0 && (
+        <div className="flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <AlertTriangle size={18} />
+          <span>
+            {treinamentosVencidos} treinamento(s) vencido(s).{" "}
+            <Link to="/treinamentos" className="font-semibold underline">
               Ver detalhes
             </Link>
           </span>
@@ -257,6 +302,26 @@ function Dashboard() {
         </h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {cardsAso.map((c) => (
+            <div
+              key={c.label}
+              className={`rounded-xl border border-slate-200 border-t-4 ${c.cor} bg-white p-5 shadow-sm`}
+            >
+              <p className="text-3xl font-bold text-slate-900">{c.valor}</p>
+              <p className="mt-1 text-xs font-medium uppercase tracking-wide text-slate-500">
+                {c.label}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Cards de Treinamentos */}
+      <div>
+        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">
+          Treinamentos / Certificações
+        </h2>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {cardsTreinamento.map((c) => (
             <div
               key={c.label}
               className={`rounded-xl border border-slate-200 border-t-4 ${c.cor} bg-white p-5 shadow-sm`}

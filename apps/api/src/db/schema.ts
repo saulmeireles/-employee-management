@@ -108,6 +108,30 @@ export const asos = sqliteTable("asos", {
   criadoEm: text("criado_em").notNull(),
 });
 
+// ─── Treinamentos (catálogo) ───────────────────────────────
+export const treinamentos = sqliteTable("treinamentos", {
+  id: text("id").primaryKey(),
+  nome: text("nome").notNull(),
+  norma: text("norma"),
+  validadeMeses: integer("validade_meses"),
+  cargaHoraria: integer("carga_horaria"),
+  ativo: integer("ativo").notNull().default(1),
+  criadoEm: text("criado_em").notNull(),
+});
+
+// ─── Treinamentos por colaborador (registros) ──────────────
+export const colaboradorTreinamentos = sqliteTable("colaborador_treinamentos", {
+  id: text("id").primaryKey(),
+  colaboradorId: text("colaborador_id").notNull(),
+  treinamentoId: text("treinamento_id").notNull(),
+  dataRealizacao: text("data_realizacao").notNull(),
+  dataValidade: text("data_validade"),
+  instrutor: text("instrutor"),
+  observacao: text("observacao"),
+  certificadoUrl: text("certificado_url"),
+  criadoEm: text("criado_em").notNull(),
+});
+
 // ─── Movimentações (histórico) ─────────────────────────────
 export const movimentacoes = sqliteTable("movimentacoes", {
   id: text("id").primaryKey(),
@@ -124,6 +148,8 @@ export const movimentacoes = sqliteTable("movimentacoes", {
       "devolucao_item",
       "aso_registrado",
       "aso_atualizado",
+      "treinamento_registrado",
+      "treinamento_atualizado",
     ],
   }).notNull(),
   data: text("data").notNull(),
