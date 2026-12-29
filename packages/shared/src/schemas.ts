@@ -141,6 +141,16 @@ export const resultadoAsoSchema = z.enum([
   "apto_com_restricao",
 ]);
 
+// Aceita URL absoluta (http/https) ou caminho de upload local (/uploads/...)
+const anexoUrlSchema = z
+  .union([
+    z.string().url("URL inválida"),
+    z.string().regex(/^\/uploads\/[A-Za-z0-9._-]+$/, "URL de upload inválida"),
+    z.literal(""),
+    z.null(),
+  ])
+  .optional();
+
 export const asoSchema = z.object({
   id: z.string(),
   colaboradorId: z.string(),
@@ -160,9 +170,7 @@ export const asoInputSchema = z.object({
   dataValidade: z.string().optional(),
   resultado: resultadoAsoSchema,
   observacao: z.string().optional(),
-  anexoUrl: z
-    .union([z.string().url("URL inválida"), z.literal(""), z.null()])
-    .optional(),
+  anexoUrl: anexoUrlSchema,
 });
 
 export const asoUpdateSchema = z.object({
@@ -171,9 +179,7 @@ export const asoUpdateSchema = z.object({
   dataValidade: z.string().optional(),
   resultado: resultadoAsoSchema,
   observacao: z.string().optional(),
-  anexoUrl: z
-    .union([z.string().url("URL inválida"), z.literal(""), z.null()])
-    .optional(),
+  anexoUrl: anexoUrlSchema,
 });
 
 export type Aso = z.infer<typeof asoSchema>;

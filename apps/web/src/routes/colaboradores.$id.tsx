@@ -552,9 +552,7 @@ function DetalheColaborador() {
         )}
 
         {asos && asos.length === 0 && (
-          <p className="text-sm text-slate-400">
-            Nenhum ASO registrado.
-          </p>
+          <p className="text-sm text-slate-400">Nenhum ASO registrado.</p>
         )}
 
         {asos && asos.length > 0 && (
@@ -616,7 +614,7 @@ function DetalheColaborador() {
                         rel="noreferrer"
                         className="text-blue-600 hover:underline"
                       >
-                        Ver anexo (PDF)
+                        Ver anexo
                       </a>
                     </p>
                   )}
@@ -814,6 +812,28 @@ function FormularioAso({
   );
   const [observacao, setObservacao] = useState(asoEditando?.observacao ?? "");
   const [anexoUrl, setAnexoUrl] = useState(asoEditando?.anexoUrl ?? "");
+  const [enviandoAnexo, setEnviandoAnexo] = useState(false);
+  const [erroAnexo, setErroAnexo] = useState<string | null>(null);
+
+  async function enviarAnexo(file: File) {
+    setErroAnexo(null);
+    setEnviandoAnexo(true);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const resp = await fetch("/upload/aso", { method: "POST", body: form });
+      const json = await resp.json();
+      if (!resp.ok) {
+        setErroAnexo(json?.error ?? "Falha no upload.");
+        return;
+      }
+      setAnexoUrl(json.url);
+    } catch {
+      setErroAnexo("Falha de rede no upload.");
+    } finally {
+      setEnviandoAnexo(false);
+    }
+  }
 
   const mutation = useMutation({
     mutationFn: () => {
@@ -923,14 +943,34 @@ function FormularioAso({
 
         <div className="flex flex-col gap-1 sm:col-span-2">
           <label className="text-xs font-medium text-slate-600">
-            URL do anexo (PDF, opcional)
+            Anexo do ASO (PDF, JPEG ou PNG — até 5 MB)
           </label>
           <input
-            value={anexoUrl}
-            onChange={(e) => setAnexoUrl(e.target.value)}
-            placeholder="https://..."
-            className={inputClass}
+            type="file"
+            accept="application/pdf,image/jpeg,image/png"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) enviarAnexo(f);
+            }}
+            className="text-sm file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-slate-700 hover:file:bg-slate-200"
           />
+          {enviandoAnexo && (
+            <p className="text-xs text-slate-500">Enviando arquivo...</p>
+          )}
+          {erroAnexo && <p className="text-xs text-red-600">{erroAnexo}</p>}
+          {anexoUrl && (
+            <p className="text-xs text-green-700">
+              Anexo enviado:{" "}
+              <a
+                href={anexoUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="underline"
+              >
+                abrir arquivo
+              </a>
+            </p>
+          )}
         </div>
       </div>
 
@@ -950,7 +990,7 @@ function FormularioAso({
         </button>
         <button
           type="submit"
-          disabled={mutation.isPending}
+          disabled={mutation.isPending || enviandoAnexo}
           className="rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
         >
           {mutation.isPending

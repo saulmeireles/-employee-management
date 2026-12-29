@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { serve } from "@hono/node-server";
 import { RPCHandler } from "@orpc/server/fetch";
+import { criarRotasUpload } from "./routers/upload";
 
 import {
   listarColaboradores,
@@ -70,6 +71,9 @@ app.use(
     allowHeaders: ["Content-Type"],
   })
 );
+
+const uploadRoutes = criarRotasUpload();
+app.route("/", uploadRoutes);
 
 const cargoRouter = criarRouterCatalogo(cargos, "cargo");
 const setorRouter = criarRouterCatalogo(setores, "setor");

@@ -5,14 +5,24 @@ import { tanstackRouter } from "@tanstack/router-plugin/vite";
 
 export default defineConfig({
   plugins: [
+    tailwindcss(),
     tanstackRouter({ target: "react", autoCodeSplitting: true }),
     react(),
-    tailwindcss(),
   ],
   server: {
-    host: "0.0.0.0",
     proxy: {
-      "/rpc": "http://localhost:3000",
+      "/rpc": {
+        target: "http://localhost:3000",
+        changeOrigin: true,
+      },
+      "/upload": {
+        target: "http://localhost:3000",
+        changeOrigin: true,
+      },
+      "/uploads": {
+        target: "http://localhost:3000",
+        changeOrigin: true,
+      },
     },
   },
 });
