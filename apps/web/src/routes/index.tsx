@@ -88,6 +88,11 @@ function Dashboard() {
     queryFn: () => client.colaboradorTreinamento.listarTodos(),
   });
 
+  const { data: advertenciasTodas } = useQuery({
+    queryKey: ["advertenciasTodas"],
+    queryFn: () => client.advertencia.listarTodas(),
+  });
+
   if (isLoading) return <p className="text-slate-500">Carregando...</p>;
 
   const total = colaboradores?.length ?? 0;
@@ -181,6 +186,15 @@ function Dashboard() {
       t.dataValidade <= limite30ISO
   ).length;
 
+  // Advertências / Orientações
+  const totalAdvertencias = (advertenciasTodas ?? []).length;
+  const qtdAdvertencias = (advertenciasTodas ?? []).filter(
+    (a) => a.tipo === "advertencia"
+  ).length;
+  const qtdOrientacoes = (advertenciasTodas ?? []).filter(
+    (a) => a.tipo === "orientacao"
+  ).length;
+
   const cardsColaborador = [
     { label: "Total", valor: total, cor: "border-t-blue-500" },
     { label: "Ativos", valor: ativos, cor: "border-t-green-500" },
@@ -215,6 +229,24 @@ function Dashboard() {
       label: "Vencendo (30d)",
       valor: treinamentosVencendo,
       cor: "border-t-yellow-500",
+    },
+  ];
+
+  const cardsAdvertencia = [
+    {
+      label: "Total",
+      valor: totalAdvertencias,
+      cor: "border-t-blue-500",
+    },
+    {
+      label: "Advertências",
+      valor: qtdAdvertencias,
+      cor: "border-t-red-500",
+    },
+    {
+      label: "Orientações",
+      valor: qtdOrientacoes,
+      cor: "border-t-sky-500",
     },
   ];
 
@@ -322,6 +354,26 @@ function Dashboard() {
         </h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {cardsTreinamento.map((c) => (
+            <div
+              key={c.label}
+              className={`rounded-xl border border-slate-200 border-t-4 ${c.cor} bg-white p-5 shadow-sm`}
+            >
+              <p className="text-3xl font-bold text-slate-900">{c.valor}</p>
+              <p className="mt-1 text-xs font-medium uppercase tracking-wide text-slate-500">
+                {c.label}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Cards de Advertências / Orientações */}
+      <div>
+        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">
+          Advertências / Orientações
+        </h2>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {cardsAdvertencia.map((c) => (
             <div
               key={c.label}
               className={`rounded-xl border border-slate-200 border-t-4 ${c.cor} bg-white p-5 shadow-sm`}

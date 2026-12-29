@@ -18,6 +18,8 @@ export const tipoMovimentacaoSchema = z.enum([
   "aso_atualizado",
   "treinamento_registrado",
   "treinamento_atualizado",
+  "advertencia_registrada",
+  "advertencia_atualizada",
 ]);
 
 // ─── Catálogos ─────────────────────────────────────────────
@@ -144,7 +146,7 @@ export const resultadoAsoSchema = z.enum([
 ]);
 
 // Aceita URL absoluta (http/https) ou caminho de upload local (/uploads/...)
-const urlArquivoSchema = z
+const anexoUrlSchema = z
   .union([
     z.string().url("URL inválida"),
     z.string().regex(/^\/uploads\/[A-Za-z0-9._-]+$/, "URL de upload inválida"),
@@ -172,7 +174,7 @@ export const asoInputSchema = z.object({
   dataValidade: z.string().optional(),
   resultado: resultadoAsoSchema,
   observacao: z.string().optional(),
-  anexoUrl: urlArquivoSchema,
+  anexoUrl: anexoUrlSchema,
 });
 
 export const asoUpdateSchema = z.object({
@@ -181,7 +183,7 @@ export const asoUpdateSchema = z.object({
   dataValidade: z.string().optional(),
   resultado: resultadoAsoSchema,
   observacao: z.string().optional(),
-  anexoUrl: urlArquivoSchema,
+  anexoUrl: anexoUrlSchema,
 });
 
 export type Aso = z.infer<typeof asoSchema>;
@@ -189,82 +191,6 @@ export type AsoInput = z.infer<typeof asoInputSchema>;
 export type AsoUpdateInput = z.infer<typeof asoUpdateSchema>;
 export type TipoAso = z.infer<typeof tipoAsoSchema>;
 export type ResultadoAso = z.infer<typeof resultadoAsoSchema>;
-
-// ─── Colaborador ───────────────────────────────────────────
-export const colaboradorSchema = z.object({
-  nome: z.string().trim().min(3, "Nome deve ter pelo menos 3 caracteres"),
-  dataNascimento: z
-    .string()
-    .min(1, "Data de nascimento obrigatória")
-    .refine((v) => !Number.isNaN(Date.parse(v)), "Data de nascimento inválida"),
-  genero: generoSchema,
-  local: z.string().trim().min(2, "Cidade obrigatória"),
-  origem: z
-    .string()
-    .trim()
-    .regex(/^[A-Z]{2}$/, "UF deve ter 2 letras maiúsculas (ex.: MA)"),
-  fotoUrl: urlArquivoSchema,
-  cargoId: z.string().min(1, "Selecione um cargo"),
-  setorId: z.string().min(1, "Selecione um setor"),
-  unidadeId: z.string().min(1, "Selecione uma unidade"),
-  dataAdmissao: z
-    .string()
-    .min(1, "Data de admissão obrigatória")
-    .refine((v) => !Number.isNaN(Date.parse(v)), "Data de admissão inválida"),
-  status: statusColaboradorSchema.default("ativo"),
-});
-
-export const colaboradorResponseSchema = colaboradorSchema.extend({
-  id: z.string(),
-  matricula: z.string(),
-  criadoEm: z.string(),
-  dataDesligamento: z.string().nullable(),
-  idade: z.number().int(),
-});
-
-export const colaboradorUpdateSchema = z.object({
-  nome: z.string().trim().min(3, "Nome deve ter pelo menos 3 caracteres"),
-  dataNascimento: z
-    .string()
-    .min(1, "Data de nascimento obrigatória")
-    .refine((v) => !Number.isNaN(Date.parse(v)), "Data de nascimento inválida"),
-  genero: generoSchema,
-  local: z.string().trim().min(2, "Cidade obrigatória"),
-  origem: z
-    .string()
-    .trim()
-    .regex(/^[A-Z]{2}$/, "UF deve ter 2 letras maiúsculas (ex.: MA)"),
-  fotoUrl: urlArquivoSchema,
-});
-
-export type ColaboradorInput = z.input<typeof colaboradorSchema>;
-export type Colaborador = z.output<typeof colaboradorResponseSchema>;
-export type ColaboradorUpdateInput = z.infer<typeof colaboradorUpdateSchema>;
-export type StatusColaborador = z.infer<typeof statusColaboradorSchema>;
-export type Genero = z.infer<typeof generoSchema>;
-
-// ─── Movimentação ──────────────────────────────────────────
-export const movimentacaoSchema = z.object({
-  id: z.string(),
-  colaboradorId: z.string(),
-  tipo: tipoMovimentacaoSchema,
-  data: z.string(),
-  motivo: z.string().optional().nullable(),
-  detalhes: z.string().optional().nullable(),
-  criadoEm: z.string(),
-});
-
-export const movimentacaoInputSchema = z.object({
-  colaboradorId: z.string(),
-  tipo: tipoMovimentacaoSchema,
-  data: z.string().min(1),
-  motivo: z.string().optional(),
-  detalhes: z.string().optional(),
-});
-
-export type Movimentacao = z.infer<typeof movimentacaoSchema>;
-export type MovimentacaoInput = z.infer<typeof movimentacaoInputSchema>;
-export type TipoMovimentacao = z.infer<typeof tipoMovimentacaoSchema>;
 
 // ─── Treinamentos / Certificações ──────────────────────────
 export const treinamentoSchema = z.object({
@@ -331,7 +257,7 @@ export const colaboradorTreinamentoInputSchema = z.object({
     ),
   instrutor: z.string().trim().optional(),
   observacao: z.string().trim().optional(),
-  certificadoUrl: urlArquivoSchema,
+  certificadoUrl: anexoUrlSchema,
 });
 
 export const colaboradorTreinamentoUpdateSchema =
@@ -351,3 +277,126 @@ export type ColaboradorTreinamentoInput = z.infer<
 export type ColaboradorTreinamentoUpdateInput = z.infer<
   typeof colaboradorTreinamentoUpdateSchema
 >;
+
+// ─── Advertências / Orientações ────────────────────────────
+export const tipoAdvertenciaSchema = z.enum(["advertencia", "orientacao"]);
+
+export const advertenciaSchema = z.object({
+  id: z.string(),
+  colaboradorId: z.string(),
+  tipo: tipoAdvertenciaSchema,
+  data: z.string(),
+  motivo: z.string(),
+  descricao: z.string().nullable(),
+  documentoUrl: z.string().nullable(),
+  assinadoEm: z.string().nullable(),
+  criadoEm: z.string(),
+});
+
+export const advertenciaInputSchema = z.object({
+  colaboradorId: z.string(),
+  tipo: tipoAdvertenciaSchema,
+  data: z
+    .string()
+    .min(1, "Data obrigatória")
+    .refine((v) => !Number.isNaN(Date.parse(v)), "Data inválida"),
+  motivo: z.string().trim().min(2, "Informe o motivo"),
+  descricao: z.string().trim().optional(),
+  documentoUrl: anexoUrlSchema,
+  assinadoEm: z
+    .string()
+    .optional()
+    .refine(
+      (v) => !v || !Number.isNaN(Date.parse(v)),
+      "Data de assinatura inválida"
+    ),
+});
+
+export const advertenciaUpdateSchema = advertenciaInputSchema
+  .omit({ colaboradorId: true })
+  .extend({ id: z.string() });
+
+export type TipoAdvertencia = z.infer<typeof tipoAdvertenciaSchema>;
+export type Advertencia = z.infer<typeof advertenciaSchema>;
+export type AdvertenciaInput = z.infer<typeof advertenciaInputSchema>;
+export type AdvertenciaUpdateInput = z.infer<typeof advertenciaUpdateSchema>;
+
+// ─── Colaborador ───────────────────────────────────────────
+export const colaboradorSchema = z.object({
+  nome: z.string().trim().min(3, "Nome deve ter pelo menos 3 caracteres"),
+  dataNascimento: z
+    .string()
+    .min(1, "Data de nascimento obrigatória")
+    .refine((v) => !Number.isNaN(Date.parse(v)), "Data de nascimento inválida"),
+  genero: generoSchema,
+  local: z.string().trim().min(2, "Cidade obrigatória"),
+  origem: z
+    .string()
+    .trim()
+    .regex(/^[A-Z]{2}$/, "UF deve ter 2 letras maiúsculas (ex.: MA)"),
+  fotoUrl: z
+    .union([z.string().url("URL inválida"), z.literal(""), z.null()])
+    .optional(),
+  cargoId: z.string().min(1, "Selecione um cargo"),
+  setorId: z.string().min(1, "Selecione um setor"),
+  unidadeId: z.string().min(1, "Selecione uma unidade"),
+  dataAdmissao: z
+    .string()
+    .min(1, "Data de admissão obrigatória")
+    .refine((v) => !Number.isNaN(Date.parse(v)), "Data de admissão inválida"),
+  status: statusColaboradorSchema.default("ativo"),
+});
+
+export const colaboradorResponseSchema = colaboradorSchema.extend({
+  id: z.string(),
+  matricula: z.string(),
+  criadoEm: z.string(),
+  dataDesligamento: z.string().nullable(),
+  idade: z.number().int(),
+});
+
+export const colaboradorUpdateSchema = z.object({
+  nome: z.string().trim().min(3, "Nome deve ter pelo menos 3 caracteres"),
+  dataNascimento: z
+    .string()
+    .min(1, "Data de nascimento obrigatória")
+    .refine((v) => !Number.isNaN(Date.parse(v)), "Data de nascimento inválida"),
+  genero: generoSchema,
+  local: z.string().trim().min(2, "Cidade obrigatória"),
+  origem: z
+    .string()
+    .trim()
+    .regex(/^[A-Z]{2}$/, "UF deve ter 2 letras maiúsculas (ex.: MA)"),
+  fotoUrl: z
+    .union([z.string().url("URL inválida"), z.literal(""), z.null()])
+    .optional(),
+});
+
+export type ColaboradorInput = z.input<typeof colaboradorSchema>;
+export type Colaborador = z.output<typeof colaboradorResponseSchema>;
+export type ColaboradorUpdateInput = z.infer<typeof colaboradorUpdateSchema>;
+export type StatusColaborador = z.infer<typeof statusColaboradorSchema>;
+export type Genero = z.infer<typeof generoSchema>;
+
+// ─── Movimentação ──────────────────────────────────────────
+export const movimentacaoSchema = z.object({
+  id: z.string(),
+  colaboradorId: z.string(),
+  tipo: tipoMovimentacaoSchema,
+  data: z.string(),
+  motivo: z.string().optional().nullable(),
+  detalhes: z.string().optional().nullable(),
+  criadoEm: z.string(),
+});
+
+export const movimentacaoInputSchema = z.object({
+  colaboradorId: z.string(),
+  tipo: tipoMovimentacaoSchema,
+  data: z.string().min(1),
+  motivo: z.string().optional(),
+  detalhes: z.string().optional(),
+});
+
+export type Movimentacao = z.infer<typeof movimentacaoSchema>;
+export type MovimentacaoInput = z.infer<typeof movimentacaoInputSchema>;
+export type TipoMovimentacao = z.infer<typeof tipoMovimentacaoSchema>;

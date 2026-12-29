@@ -120,15 +120,31 @@ export const treinamentos = sqliteTable("treinamentos", {
 });
 
 // ─── Treinamentos por colaborador (registros) ──────────────
-export const colaboradorTreinamentos = sqliteTable("colaborador_treinamentos", {
+export const colaboradorTreinamentos = sqliteTable(
+  "colaborador_treinamentos",
+  {
+    id: text("id").primaryKey(),
+    colaboradorId: text("colaborador_id").notNull(),
+    treinamentoId: text("treinamento_id").notNull(),
+    dataRealizacao: text("data_realizacao").notNull(),
+    dataValidade: text("data_validade"),
+    instrutor: text("instrutor"),
+    observacao: text("observacao"),
+    certificadoUrl: text("certificado_url"),
+    criadoEm: text("criado_em").notNull(),
+  }
+);
+
+// ─── Advertências / Orientações ────────────────────────────
+export const advertencias = sqliteTable("advertencias", {
   id: text("id").primaryKey(),
   colaboradorId: text("colaborador_id").notNull(),
-  treinamentoId: text("treinamento_id").notNull(),
-  dataRealizacao: text("data_realizacao").notNull(),
-  dataValidade: text("data_validade"),
-  instrutor: text("instrutor"),
-  observacao: text("observacao"),
-  certificadoUrl: text("certificado_url"),
+  tipo: text("tipo", { enum: ["advertencia", "orientacao"] }).notNull(),
+  data: text("data").notNull(),
+  motivo: text("motivo").notNull(),
+  descricao: text("descricao"),
+  documentoUrl: text("documento_url"),
+  assinadoEm: text("assinado_em"),
   criadoEm: text("criado_em").notNull(),
 });
 
@@ -150,6 +166,8 @@ export const movimentacoes = sqliteTable("movimentacoes", {
       "aso_atualizado",
       "treinamento_registrado",
       "treinamento_atualizado",
+      "advertencia_registrada",
+      "advertencia_atualizada",
     ],
   }).notNull(),
   data: text("data").notNull(),

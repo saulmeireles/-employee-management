@@ -2,7 +2,6 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { serve } from "@hono/node-server";
 import { RPCHandler } from "@orpc/server/fetch";
-import { criarRotasUpload } from "./routers/upload";
 
 import {
   listarColaboradores,
@@ -75,6 +74,15 @@ import {
   excluir as excluirTreinamentoColaborador,
 } from "./routers/colaboradorTreinamento";
 
+import {
+  listarPorColaborador as listarAdvertenciasPorColaborador,
+  listarTodas as listarTodasAdvertencias,
+  registrar as registrarAdvertencia,
+  atualizar as atualizarAdvertencia,
+  excluir as excluirAdvertencia,
+} from "./routers/advertencia";
+
+import { criarRotasUpload } from "./routers/upload";
 import { cargos, setores, unidades } from "./db/schema";
 
 const app = new Hono();
@@ -88,9 +96,6 @@ app.use(
     allowHeaders: ["Content-Type"],
   })
 );
-
-const uploadRoutes = criarRotasUpload();
-app.route("/", uploadRoutes);
 
 const cargoRouter = criarRouterCatalogo(cargos, "cargo");
 const setorRouter = criarRouterCatalogo(setores, "setor");
@@ -161,6 +166,13 @@ const router = {
     atualizar: atualizarTreinamentoColaborador,
     excluir: excluirTreinamentoColaborador,
   },
+  advertencia: {
+    listarPorColaborador: listarAdvertenciasPorColaborador,
+    listarTodas: listarTodasAdvertencias,
+    registrar: registrarAdvertencia,
+    atualizar: atualizarAdvertencia,
+    excluir: excluirAdvertencia,
+  },
 };
 
 const rpcHandler = new RPCHandler(router);
@@ -175,6 +187,8 @@ app.use("/rpc/*", async (c, next) => {
   }
   await next();
 });
+
+app.route("/", criarRotasUpload());
 
 app.get("/", (c) => c.text("OK"));
 
