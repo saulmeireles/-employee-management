@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { authClient } from "../lib/auth-client";
 import {
   PieChart,
   Pie,
@@ -254,8 +255,34 @@ function Dashboard() {
     { label: "Canceladas", valor: feriasCanceladas, cor: "border-t-red-500" },
   ];
 
+  const { data: session } = authClient.useSession();
+  const nomeUsuario = session?.user?.name ?? "Usuário";
+  const papelUsuario = (session?.user as { role?: string } | undefined)?.role;
+  const labelPapel: Record<string, string> = {
+    admin: "Administrador",
+    rh: "RH",
+    consulta: "Consulta",
+  };
+  const dataHoje = new Date().toLocaleDateString("pt-BR", {
+    weekday: "long",
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  });
+
   return (
     <div className="space-y-6">
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 className="text-2xl font-bold text-slate-900">
+          Olá, {nomeUsuario} 👋
+        </h1>
+        <p className="text-sm text-slate-500 capitalize">
+          {dataHoje}
+          {papelUsuario ? ` · ${labelPapel[papelUsuario] ?? papelUsuario}` : ""}
+        </p>
+      </div>
+    </div>
       {/* Alertas */}
       {caVencidos > 0 && (
         <div className="flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
