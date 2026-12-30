@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ColaboradoresRouteImport } from './routes/colaboradores'
 import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
+import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as DocumentosRouteImport } from './routes/documentos'
 import { Route as EpisRouteImport } from './routes/epis'
 import { Route as FeriasRouteImport } from './routes/ferias'
@@ -35,6 +36,11 @@ const ColaboradoresRoute = ColaboradoresRouteImport.update({
 const ConfiguracoesRoute = ConfiguracoesRouteImport.update({
   id: '/configuracoes',
   path: '/configuracoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DashboardRoute = DashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DocumentosRoute = DocumentosRouteImport.update({
@@ -87,6 +93,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/colaboradores': typeof ColaboradoresRouteWithChildren
   '/configuracoes': typeof ConfiguracoesRoute
+  '/dashboard': typeof DashboardRoute
   '/documentos': typeof DocumentosRoute
   '/epis': typeof EpisRoute
   '/ferias': typeof FeriasRoute
@@ -100,6 +107,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/configuracoes': typeof ConfiguracoesRoute
+  '/dashboard': typeof DashboardRoute
   '/documentos': typeof DocumentosRoute
   '/epis': typeof EpisRoute
   '/ferias': typeof FeriasRoute
@@ -115,6 +123,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/colaboradores': typeof ColaboradoresRouteWithChildren
   '/configuracoes': typeof ConfiguracoesRoute
+  '/dashboard': typeof DashboardRoute
   '/documentos': typeof DocumentosRoute
   '/epis': typeof EpisRoute
   '/ferias': typeof FeriasRoute
@@ -131,6 +140,7 @@ export interface FileRouteTypes {
     | '/'
     | '/colaboradores'
     | '/configuracoes'
+    | '/dashboard'
     | '/documentos'
     | '/epis'
     | '/ferias'
@@ -144,6 +154,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/configuracoes'
+    | '/dashboard'
     | '/documentos'
     | '/epis'
     | '/ferias'
@@ -158,6 +169,7 @@ export interface FileRouteTypes {
     | '/'
     | '/colaboradores'
     | '/configuracoes'
+    | '/dashboard'
     | '/documentos'
     | '/epis'
     | '/ferias'
@@ -173,6 +185,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ColaboradoresRoute: typeof ColaboradoresRouteWithChildren
   ConfiguracoesRoute: typeof ConfiguracoesRoute
+  DashboardRoute: typeof DashboardRoute
   DocumentosRoute: typeof DocumentosRoute
   EpisRoute: typeof EpisRoute
   FeriasRoute: typeof FeriasRoute
@@ -202,6 +215,13 @@ declare module '@tanstack/react-router' {
       path: '/configuracoes'
       fullPath: '/configuracoes'
       preLoaderRoute: typeof ConfiguracoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/dashboard': {
+      id: '/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof DashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/documentos': {
@@ -290,6 +310,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ColaboradoresRoute: ColaboradoresRouteWithChildren,
   ConfiguracoesRoute: ConfiguracoesRoute,
+  DashboardRoute: DashboardRoute,
   DocumentosRoute: DocumentosRoute,
   EpisRoute: EpisRoute,
   FeriasRoute: FeriasRoute,

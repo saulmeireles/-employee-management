@@ -19,7 +19,8 @@ interface SidebarProps {
 }
 
 const itensMenu = [
-  { to: "/", label: "Dashboard", icon: LayoutDashboard },
+  { to: "/", label: "Início", icon: LayoutDashboard },
+  { to: "/dashboard", label: "Dashboard", icon: BarChart3 },
   { to: "/colaboradores", label: "Colaboradores", icon: Users },
   { to: "/epis", label: "EPIs e Fardamentos", icon: HardHat },
   { to: "/documentos", label: "Documentos / ASO", icon: FileText },
