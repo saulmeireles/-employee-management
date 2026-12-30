@@ -3,11 +3,20 @@ import {
   createRootRoute,
   Outlet,
   useRouterState,
+  redirect,
 } from "@tanstack/react-router";
-import { Menu, User } from "lucide-react";
+import { Menu, LogOut } from "lucide-react";
 import { Sidebar } from "../components/Sidebar";
+import { authClient, signOut } from "../lib/auth-client";
 
 export const Route = createRootRoute({
+  async beforeLoad({ location }) {
+    if (location.pathname === "/login") return;
+    const { data: session } = await authClient.getSession();
+    if (!session) {
+      throw redirect({ to: "/login" });
+    }
+  },
   component: RootLayout,
 });
 
@@ -21,17 +30,28 @@ const titulosRotas: Record<string, string> = {
   "/ferias": "Férias",
   "/relatorios": "Relatórios",
   "/configuracoes": "Configurações",
+  "/login": "Login",
 };
 
 function RootLayout() {
   const [menuAberto, setMenuAberto] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
+  // Tela de login: layout limpo, sem sidebar/topbar
+  if (pathname === "/login") {
+    return <Outlet />;
+  }
+
   const titulo =
     titulosRotas[pathname] ??
     (pathname.startsWith("/colaboradores/")
       ? "Detalhe do Colaborador"
       : "Gestão RH");
+
+  async function handleLogout() {
+    await signOut();
+    window.location.href = "/login";
+  }
 
   return (
     <div className="flex h-screen overflow-hidden bg-slate-50">
@@ -53,10 +73,12 @@ function RootLayout() {
           </div>
 
           <button
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200"
-            aria-label="Usuário"
+            onClick={handleLogout}
+            className="flex h-9 items-center gap-1.5 rounded-full bg-slate-100 px-3 text-slate-600 hover:bg-slate-200"
+            aria-label="Sair"
           >
-            <User size={18} />
+            <LogOut size={16} />
+            <span className="text-xs font-medium">Sair</span>
           </button>
         </header>
 

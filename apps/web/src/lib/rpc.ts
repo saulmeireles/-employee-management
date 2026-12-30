@@ -241,6 +241,8 @@ const rpcUrl = new URL("/rpc", window.location.origin).toString();
 
 const link = new RPCLink({
   url: rpcUrl,
+  fetch: (input, init) =>
+    fetch(input, { ...init, credentials: "include" }),
 });
 
 export const client = createORPCClient(link) as unknown as AppRouter;

@@ -3,6 +3,8 @@ import { cors } from "hono/cors";
 import { serve } from "@hono/node-server";
 import { RPCHandler } from "@orpc/server/fetch";
 
+import { auth } from "./lib/auth";
+
 import {
   listarColaboradores,
   criarColaborador,
@@ -104,8 +106,14 @@ app.use(
       "https://sturdy-space-parakeet-9g9455x9v4jhpxg9-5173.app.github.dev",
     allowMethods: ["POST", "GET", "OPTIONS"],
     allowHeaders: ["Content-Type"],
+    credentials: true,
   })
 );
+
+// Better Auth handler
+app.on(["POST", "GET"], "/api/auth/*", (c) => {
+  return auth.handler(c.req.raw);
+});
 
 const cargoRouter = criarRouterCatalogo(cargos, "cargo");
 const setorRouter = criarRouterCatalogo(setores, "setor");
@@ -184,23 +192,32 @@ const router = {
     excluir: excluirAdvertencia,
   },
   ferias: {
-  listarPorColaborador: listarFeriasPorColaborador,
-  listarTodas: listarTodasFerias,
-  registrar: registrarFerias,
-  atualizar: atualizarFerias,
-  mudarStatus: mudarStatusFerias,
-  excluir: excluirFerias,
-  listarVencendo: listarFeriasVencendo,
+    listarPorColaborador: listarFeriasPorColaborador,
+    listarTodas: listarTodasFerias,
+    registrar: registrarFerias,
+    atualizar: atualizarFerias,
+    mudarStatus: mudarStatusFerias,
+    excluir: excluirFerias,
+    listarVencendo: listarFeriasVencendo,
   },
 };
 
 const rpcHandler = new RPCHandler(router);
 
 app.use("/rpc/*", async (c, next) => {
+  const session = await auth.api.getSession({
+    headers: c.req.raw.headers,
+  });
+
+  if (!session) {
+    return c.json({ error: "Não autenticado" }, 401);
+  }
+
   const { matched, response } = await rpcHandler.handle(c.req.raw, {
     prefix: "/rpc",
-    context: {},
+    context: { session: session.session, user: session.user },
   });
+
   if (matched) {
     return c.newResponse(response.body, response);
   }

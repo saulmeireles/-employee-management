@@ -7,16 +7,17 @@
   },
   "dependencies": {
     "@gestao/shared": "workspace:*",
-    "hono": "^4.6.0",
     "@hono/node-server": "^1.13.0",
-    "drizzle-orm": "^0.36.0",
-    "better-sqlite3": "^13.0.3",
     "@orpc/server": "^1.0.0",
+    "better-auth": "^1.7.32",
+    "better-sqlite3": "^13.0.3",
+    "drizzle-orm": "^0.36.0",
+    "hono": "^4.6.0",
     "zod": "^3.24.0"
   },
   "devDependencies": {
-    "drizzle-kit": "^0.28.0",
     "@types/better-sqlite3": "^7.6.0",
+    "drizzle-kit": "^0.28.0",
     "tsx": "^4.19.0"
   }
 }
