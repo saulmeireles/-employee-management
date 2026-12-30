@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { UploadFoto } from "../components/UploadFoto";
+import { FormularioAdvertencia } from "../components/FormularioAdvertencia";
 import {
   ArrowLeft,
   User,
@@ -30,7 +31,6 @@ import {
   type ColaboradorUpdateInput,
   type StatusColaborador,
   type TipoMovimentacao,
-  type CategoriaItem,
   type TipoAso,
   type ResultadoAso,
   type TipoAdvertencia,
@@ -249,6 +249,7 @@ function DetalheColaborador() {
     queryClient.invalidateQueries({ queryKey: ["asos", id] });
     queryClient.invalidateQueries({ queryKey: ["colaboradorTreinamentos", id] });
     queryClient.invalidateQueries({ queryKey: ["advertencias", id] });
+    queryClient.invalidateQueries({ queryKey: ["advertenciasTodas"] });
     queryClient.invalidateQueries({ queryKey: ["ferias", id] });
   };
 
@@ -1853,231 +1854,6 @@ function FormularioTreinamento({
   );
 }
 
-// ─── Formulário de Advertência/Orientação (registrar/editar) ──
-function FormularioAdvertencia({
-  colaboradorId,
-  advertenciaEditando,
-  onSucesso,
-  onCancelar,
-}: {
-  colaboradorId: string;
-  advertenciaEditando?: {
-    id: string;
-    tipo: TipoAdvertencia;
-    data: string;
-    motivo: string;
-    descricao: string | null;
-    documentoUrl: string | null;
-    assinadoEm: string | null;
-  };
-  onSucesso: () => void;
-  onCancelar: () => void;
-}) {
-  const [tipo, setTipo] = useState<TipoAdvertencia>(
-    advertenciaEditando?.tipo ?? "advertencia"
-  );
-  const [data, setData] = useState(
-    advertenciaEditando?.data ?? new Date().toISOString().split("T")[0]
-  );
-  const [motivo, setMotivo] = useState(advertenciaEditando?.motivo ?? "");
-  const [descricao, setDescricao] = useState(
-    advertenciaEditando?.descricao ?? ""
-  );
-  const [assinadoEm, setAssinadoEm] = useState(
-    advertenciaEditando?.assinadoEm ?? ""
-  );
-  const [documentoUrl, setDocumentoUrl] = useState(
-    advertenciaEditando?.documentoUrl ?? ""
-  );
-  const [enviando, setEnviando] = useState(false);
-  const [erroUpload, setErroUpload] = useState<string | null>(null);
-
-  async function enviarDocumento(file: File) {
-    setErroUpload(null);
-    setEnviando(true);
-    try {
-      const form = new FormData();
-      form.append("file", file);
-      const resp = await fetch("/upload/certificado", {
-        method: "POST",
-        body: form,
-      });
-      const json = await resp.json();
-      if (!resp.ok) {
-        setErroUpload(json?.error ?? "Falha no upload.");
-        return;
-      }
-      setDocumentoUrl(json.url);
-    } catch {
-      setErroUpload("Falha de rede no upload.");
-    } finally {
-      setEnviando(false);
-    }
-  }
-
-  const mutation = useMutation({
-    mutationFn: () => {
-      const payload = {
-        tipo,
-        data,
-        motivo: motivo.trim(),
-        descricao: descricao.trim() || undefined,
-        documentoUrl: documentoUrl.trim() || undefined,
-        assinadoEm: assinadoEm || undefined,
-      };
-      if (advertenciaEditando) {
-        return client.advertencia.atualizar({
-          id: advertenciaEditando.id,
-          ...payload,
-        });
-      }
-      return client.advertencia.registrar({ colaboradorId, ...payload });
-    },
-    onSuccess: onSucesso,
-  });
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    mutation.mutate();
-  };
-
-  const inputClass =
-    "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20";
-
-  return (
-    <form
-      onSubmit={handleSubmit}
-      className="mt-3 space-y-4 rounded-lg border border-slate-200 bg-slate-50 p-4"
-    >
-      <h3 className="text-sm font-semibold text-slate-800">
-        {advertenciaEditando
-          ? "Editar advertência/orientação"
-          : "Registrar advertência/orientação"}
-      </h3>
-
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="flex flex-col gap-1">
-          <label className="text-xs font-medium text-slate-600">Tipo</label>
-          <select
-            value={tipo}
-            onChange={(e) => setTipo(e.target.value as TipoAdvertencia)}
-            className={inputClass}
-          >
-            <option value="advertencia">Advertência</option>
-            <option value="orientacao">Orientação</option>
-          </select>
-        </div>
-
-        <div className="flex flex-col gap-1">
-          <label className="text-xs font-medium text-slate-600">Data</label>
-          <input
-            type="date"
-            value={data}
-            onChange={(e) => setData(e.target.value)}
-            required
-            className={inputClass}
-          />
-        </div>
-
-        <div className="flex flex-col gap-1 sm:col-span-2">
-          <label className="text-xs font-medium text-slate-600">Motivo</label>
-          <input
-            value={motivo}
-            onChange={(e) => setMotivo(e.target.value)}
-            placeholder="Ex.: Atraso recorrente, uso inadequado de EPI..."
-            required
-            className={inputClass}
-          />
-        </div>
-
-        <div className="flex flex-col gap-1 sm:col-span-2">
-          <label className="text-xs font-medium text-slate-600">
-            Descrição (opcional)
-          </label>
-          <input
-            value={descricao}
-            onChange={(e) => setDescricao(e.target.value)}
-            placeholder="Detalhes do ocorrido..."
-            className={inputClass}
-          />
-        </div>
-
-        <div className="flex flex-col gap-1">
-          <label className="text-xs font-medium text-slate-600">
-            Assinatura em (opcional)
-          </label>
-          <input
-            type="date"
-            min={data}
-            value={assinadoEm}
-            onChange={(e) => setAssinadoEm(e.target.value)}
-            className={inputClass}
-          />
-        </div>
-
-        <div className="flex flex-col gap-1 sm:col-span-2">
-          <label className="text-xs font-medium text-slate-600">
-            Documento (PDF, JPEG ou PNG — até 5 MB)
-          </label>
-          <input
-            type="file"
-            accept="application/pdf,image/jpeg,image/png"
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) enviarDocumento(f);
-            }}
-            className="text-sm file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-slate-700 hover:file:bg-slate-200"
-          />
-          {enviando && (
-            <p className="text-xs text-slate-500">Enviando arquivo...</p>
-          )}
-          {erroUpload && <p className="text-xs text-red-600">{erroUpload}</p>}
-          {documentoUrl && (
-            <p className="text-xs text-green-700">
-              Documento enviado:{" "}
-              <a
-                href={documentoUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="underline"
-              >
-                abrir arquivo
-              </a>
-            </p>
-          )}
-        </div>
-      </div>
-
-      {mutation.error && (
-        <p className="text-sm text-red-600">
-          {getErrorMessage(mutation.error)}
-        </p>
-      )}
-
-      <div className="flex justify-end gap-2">
-        <button
-          type="button"
-          onClick={onCancelar}
-          className="rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-        >
-          Cancelar
-        </button>
-        <button
-          type="submit"
-          disabled={mutation.isPending || enviando}
-          className="rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
-        >
-          {mutation.isPending
-            ? "Salvando..."
-            : advertenciaEditando
-            ? "Salvar alterações"
-            : "Registrar"}
-        </button>
-      </div>
-    </form>
-  );
-}
-
 // ─── Formulário de Férias (registrar/editar) ───────────────
 function FormularioFerias({
   colaboradorId,
@@ -2402,24 +2178,6 @@ function FormularioEntrega({
 
   const itemSel = itensDisponiveis.find((i) => i.id === itemId);
 
-  const avisoCa = (() => {
-    if (!itemSel?.caValidade) return null;
-    const hoje = new Date().toISOString().slice(0, 10);
-    const limite = new Date();
-    limite.setDate(limite.getDate() + 30);
-    const limiteISO = limite.toISOString().slice(0, 10);
-    if (itemSel.caValidade < hoje)
-      return `Atenção: o CA deste item está vencido (${formatarData(itemSel.caValidade)}).`;
-    if (itemSel.caValidade <= limiteISO)
-      return `Atenção: o CA deste item vence em breve (${formatarData(itemSel.caValidade)}).`;
-    return null;
-  })();
-
-  const avisoValidade =
-    dataValidade && dataValidade < dataEntrega
-      ? "A validade do item não pode ser anterior à data de entrega."
-      : null;
-
   const mutation = useMutation({
     mutationFn: () =>
       client.entrega.registrar({
@@ -2435,7 +2193,6 @@ function FormularioEntrega({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (avisoValidade) return;
     mutation.mutate();
   };
 
@@ -2445,11 +2202,9 @@ function FormularioEntrega({
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-4 rounded-lg border border-slate-200 bg-slate-50 p-4"
+      className="mt-3 space-y-4 rounded-lg border border-slate-200 bg-slate-50 p-4"
     >
-      <h3 className="text-sm font-semibold text-slate-800">
-        Entregar EPI / fardamento
-      </h3>
+      <h3 className="text-sm font-semibold text-slate-800">Entregar item</h3>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1 sm:col-span-2">
@@ -2463,14 +2218,13 @@ function FormularioEntrega({
             <option value="">Selecione um item</option>
             {itensDisponiveis.map((i) => (
               <option key={i.id} value={i.id}>
-                {i.nome} — {labelTipoItem[i.tipo] ?? i.tipo} ·{" "}
-                {labelCategoria[i.categoria as CategoriaItem] ?? i.categoria}
+                {i.nome} ({labelTipoItem[i.tipo] ?? i.tipo})
               </option>
             ))}
           </select>
-          {avisoCa && (
-            <p className="mt-1 rounded-md bg-yellow-50 px-2 py-1 text-xs text-yellow-800">
-              ⚠ {avisoCa}
+          {itemSel?.caValidade && (
+            <p className="text-[11px] text-slate-500">
+              CA válido até {formatarData(itemSel.caValidade)}
             </p>
           )}
         </div>
@@ -2483,7 +2237,7 @@ function FormularioEntrega({
             type="number"
             min={1}
             value={quantidade}
-            onChange={(e) => setQuantidade(Number(e.target.value))}
+            onChange={(e) => setQuantidade(Number(e.target.value) || 1)}
             required
             className={inputClass}
           />
@@ -2505,7 +2259,7 @@ function FormularioEntrega({
 
         <div className="flex flex-col gap-1">
           <label className="text-xs font-medium text-slate-600">
-            Validade do item / troca (opcional)
+            Validade (opcional)
           </label>
           <input
             type="date"
@@ -2514,19 +2268,16 @@ function FormularioEntrega({
             onChange={(e) => setDataValidade(e.target.value)}
             className={inputClass}
           />
-          {avisoValidade && (
-            <p className="mt-1 text-xs text-red-600">{avisoValidade}</p>
-          )}
         </div>
 
-        <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-1 sm:col-span-2">
           <label className="text-xs font-medium text-slate-600">
             Observação (opcional)
           </label>
           <input
             value={observacao}
             onChange={(e) => setObservacao(e.target.value)}
-            placeholder="Ex.: tamanho 42, primeira via..."
+            placeholder="Ex.: tamanho, numeração..."
             className={inputClass}
           />
         </div>
@@ -2542,23 +2293,23 @@ function FormularioEntrega({
         <button
           type="button"
           onClick={onCancelar}
-          className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          className="rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
         >
           Cancelar
         </button>
         <button
           type="submit"
-          disabled={mutation.isPending || !!avisoValidade}
-          className="rounded-lg bg-blue-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+          disabled={mutation.isPending}
+          className="rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
         >
-          {mutation.isPending ? "Registrando..." : "Confirmar entrega"}
+          {mutation.isPending ? "Salvando..." : "Entregar"}
         </button>
       </div>
     </form>
   );
 }
 
-// ─── Formulário de devolução ───────────────────────────────
+// ─── Formulário de devolução de item ───────────────────────
 function FormularioDevolucao({
   entregaId,
   dataEntrega,
@@ -2581,7 +2332,7 @@ function FormularioDevolucao({
       client.entrega.devolver({
         id: entregaId,
         dataDevolucao,
-        motivoDevolucao,
+        motivoDevolucao: motivoDevolucao.trim(),
         observacao: observacao.trim() || undefined,
       }),
     onSuccess: onSucesso,
@@ -2598,15 +2349,15 @@ function FormularioDevolucao({
   return (
     <form
       onSubmit={handleSubmit}
-      className="mt-3 space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4"
+      className="mt-3 space-y-4 rounded-lg border border-slate-200 bg-slate-50 p-4"
     >
-      <h4 className="text-xs font-semibold text-slate-700">
-        Registrar devolução
-      </h4>
+      <h3 className="text-sm font-semibold text-slate-800">Devolver item</h3>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1">
-          <label className="text-xs font-medium text-slate-600">Data</label>
+          <label className="text-xs font-medium text-slate-600">
+            Data de devolução
+          </label>
           <input
             type="date"
             min={dataEntrega}
@@ -2622,7 +2373,7 @@ function FormularioDevolucao({
           <input
             value={motivoDevolucao}
             onChange={(e) => setMotivoDevolucao(e.target.value)}
-            placeholder="Ex.: troca, desgaste, desligamento..."
+            placeholder="Ex.: desgaste, desligamento..."
             required
             className={inputClass}
           />
@@ -2657,16 +2408,16 @@ function FormularioDevolucao({
         <button
           type="submit"
           disabled={mutation.isPending}
-          className="rounded-lg bg-slate-800 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-900 disabled:opacity-60"
+          className="rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
         >
-          {mutation.isPending ? "Salvando..." : "Confirmar devolução"}
+          {mutation.isPending ? "Salvando..." : "Devolver"}
         </button>
       </div>
     </form>
   );
 }
 
-// ─── Formulário dinâmico de ação (ciclo de vida) ───────────
+// ─── Formulário de ações de ciclo de vida ──────────────────
 function FormularioAcao({
   acao,
   colaboradorId,
@@ -2684,41 +2435,41 @@ function FormularioAcao({
   cargos: { id: string; nome: string }[];
   setores: { id: string; nome: string }[];
   unidades: { id: string; nome: string }[];
-  setorAtual?: string;
-  unidadeAtual?: string;
-  temAsoDemissional?: boolean;
+  setorAtual: string;
+  unidadeAtual: string;
+  temAsoDemissional: boolean;
   onSucesso: () => void;
   onCancelar: () => void;
 }) {
   const [data, setData] = useState(new Date().toISOString().split("T")[0]);
   const [motivo, setMotivo] = useState("");
   const [cargoId, setCargoId] = useState("");
-  const [setorId, setSetorId] = useState(setorAtual ?? "");
-  const [unidadeId, setUnidadeId] = useState(unidadeAtual ?? "");
+  const [setorId, setSetorId] = useState(setorAtual);
+  const [unidadeId, setUnidadeId] = useState(unidadeAtual);
 
   const mutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: () => {
       switch (acao) {
         case "afastar":
           return client.colaborador.afastar({
             id: colaboradorId,
             data,
-            motivo,
+            motivo: motivo.trim(),
           });
         case "retornar":
           return client.colaborador.retornar({
             id: colaboradorId,
             data,
-            motivo,
+            motivo: motivo.trim() || undefined,
           });
         case "mudarCargo":
           return client.colaborador.mudarCargo({
             id: colaboradorId,
             cargoId,
-            setorId: setorId || undefined,
-            unidadeId: unidadeId || undefined,
+            setorId,
+            unidadeId,
             data,
-            motivo,
+            motivo: motivo.trim() || undefined,
           });
         case "transferir":
           return client.colaborador.transferir({
@@ -2726,13 +2477,13 @@ function FormularioAcao({
             unidadeId,
             setorId,
             data,
-            motivo,
+            motivo: motivo.trim() || undefined,
           });
         case "demitir":
           return client.colaborador.demitir({
             id: colaboradorId,
             data,
-            motivo,
+            motivo: motivo.trim(),
           });
       }
     },
@@ -2747,31 +2498,45 @@ function FormularioAcao({
   const inputClass =
     "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20";
 
+  const titulos: Record<Exclude<AcaoAberta, null>, string> = {
+    afastar: "Afastar colaborador",
+    retornar: "Retornar colaborador",
+    mudarCargo: "Mudar cargo",
+    transferir: "Transferir colaborador",
+    demitir: "Demitir colaborador",
+  };
+
   return (
     <form
       onSubmit={handleSubmit}
       className="space-y-4 rounded-lg border border-slate-200 bg-slate-50 p-4"
     >
       <h3 className="text-sm font-semibold text-slate-800">
-        {acao === "afastar" && "Afastar colaborador"}
-        {acao === "retornar" && "Registrar retorno"}
-        {acao === "mudarCargo" && "Mudar cargo"}
-        {acao === "transferir" && "Transferir (unidade/setor)"}
-        {acao === "demitir" && "Demitir colaborador"}
+        {titulos[acao]}
       </h3>
 
-      {acao === "demitir" && temAsoDemissional === false && (
-        <p className="rounded-md border border-yellow-200 bg-yellow-50 px-3 py-2 text-xs text-yellow-800">
-          ⚠ Atenção: não há ASO demissional registrado para este colaborador. A
-          demissão será registrada mesmo assim — recomendamos registrar o ASO
-          demissional.
-        </p>
+      {acao === "demitir" && !temAsoDemissional && (
+        <div className="flex items-center gap-2 rounded-lg border border-yellow-200 bg-yellow-50 px-3 py-2 text-xs text-yellow-800">
+          <AlertTriangle size={14} />
+          ASO demissional pendente — você pode prosseguir, mas registre depois.
+        </div>
       )}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="flex flex-col gap-1">
+          <label className="text-xs font-medium text-slate-600">Data</label>
+          <input
+            type="date"
+            value={data}
+            onChange={(e) => setData(e.target.value)}
+            required
+            className={inputClass}
+          />
+        </div>
+
         {acao === "mudarCargo" && (
           <>
-            <div className="flex flex-col gap-1 sm:col-span-2">
+            <div className="flex flex-col gap-1">
               <label className="text-xs font-medium text-slate-600">
                 Novo cargo
               </label>
@@ -2789,7 +2554,6 @@ function FormularioAcao({
                 ))}
               </select>
             </div>
-
             <div className="flex flex-col gap-1">
               <label className="text-xs font-medium text-slate-600">
                 Novo setor
@@ -2799,7 +2563,6 @@ function FormularioAcao({
                 onChange={(e) => setSetorId(e.target.value)}
                 className={inputClass}
               >
-                <option value="">Manter setor atual</option>
                 {setores.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.nome}
@@ -2807,17 +2570,15 @@ function FormularioAcao({
                 ))}
               </select>
             </div>
-
             <div className="flex flex-col gap-1">
               <label className="text-xs font-medium text-slate-600">
-                Nova unidade (opcional)
+                Nova unidade
               </label>
               <select
                 value={unidadeId}
                 onChange={(e) => setUnidadeId(e.target.value)}
                 className={inputClass}
               >
-                <option value="">Manter unidade atual</option>
                 {unidades.map((u) => (
                   <option key={u.id} value={u.id}>
                     {u.nome}
@@ -2832,33 +2593,13 @@ function FormularioAcao({
           <>
             <div className="flex flex-col gap-1">
               <label className="text-xs font-medium text-slate-600">
-                Nova unidade
-              </label>
-              <select
-                value={unidadeId}
-                onChange={(e) => setUnidadeId(e.target.value)}
-                required
-                className={inputClass}
-              >
-                <option value="">Selecione</option>
-                {unidades.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.nome}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="flex flex-col gap-1">
-              <label className="text-xs font-medium text-slate-600">
                 Novo setor
               </label>
               <select
                 value={setorId}
                 onChange={(e) => setSetorId(e.target.value)}
-                required
                 className={inputClass}
               >
-                <option value="">Selecione</option>
                 {setores.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.nome}
@@ -2866,32 +2607,36 @@ function FormularioAcao({
                 ))}
               </select>
             </div>
+            <div className="flex flex-col gap-1">
+              <label className="text-xs font-medium text-slate-600">
+                Nova unidade
+              </label>
+              <select
+                value={unidadeId}
+                onChange={(e) => setUnidadeId(e.target.value)}
+                className={inputClass}
+              >
+                {unidades.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.nome}
+                  </option>
+                ))}
+              </select>
+            </div>
           </>
         )}
 
-        <div className="flex flex-col gap-1">
-          <label className="text-xs font-medium text-slate-600">Data</label>
+        <div className="flex flex-col gap-1 sm:col-span-2">
+          <label className="text-xs font-medium text-slate-600">
+            Motivo {acao === "afastar" || acao === "demitir" ? "" : "(opcional)"}
+          </label>
           <input
-            type="date"
-            value={data}
-            onChange={(e) => setData(e.target.value)}
-            required
+            value={motivo}
+            onChange={(e) => setMotivo(e.target.value)}
+            required={acao === "afastar" || acao === "demitir"}
             className={inputClass}
           />
         </div>
-
-        {acao !== "retornar" && (
-          <div className="flex flex-col gap-1">
-            <label className="text-xs font-medium text-slate-600">Motivo</label>
-            <input
-              value={motivo}
-              onChange={(e) => setMotivo(e.target.value)}
-              placeholder="Ex.: licença médica, promoção..."
-              required={acao === "afastar" || acao === "demitir"}
-              className={inputClass}
-            />
-          </div>
-        )}
       </div>
 
       {mutation.error && (
@@ -2900,18 +2645,18 @@ function FormularioAcao({
         </p>
       )}
 
-      <div className="flex justify-end gap-2 pt-1">
+      <div className="flex justify-end gap-2">
         <button
           type="button"
           onClick={onCancelar}
-          className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+          className="rounded-lg border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
         >
           Cancelar
         </button>
         <button
           type="submit"
           disabled={mutation.isPending}
-          className="rounded-lg bg-blue-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+          className="rounded-lg bg-blue-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
         >
           {mutation.isPending ? "Salvando..." : "Confirmar"}
         </button>

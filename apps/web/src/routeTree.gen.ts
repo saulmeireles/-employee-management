@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdvertenciasRouteImport } from './routes/advertencias'
 import { Route as ColaboradoresRouteImport } from './routes/colaboradores'
 import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
 import { Route as DashboardRouteImport } from './routes/dashboard'
@@ -26,6 +27,11 @@ import { Route as ColaboradoresNovoRouteImport } from './routes/colaboradores.no
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdvertenciasRoute = AdvertenciasRouteImport.update({
+  id: '/advertencias',
+  path: '/advertencias',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ColaboradoresRoute = ColaboradoresRouteImport.update({
@@ -91,6 +97,7 @@ const ColaboradoresNovoRoute = ColaboradoresNovoRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/advertencias': typeof AdvertenciasRoute
   '/colaboradores': typeof ColaboradoresRouteWithChildren
   '/configuracoes': typeof ConfiguracoesRoute
   '/dashboard': typeof DashboardRoute
@@ -106,6 +113,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/advertencias': typeof AdvertenciasRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/dashboard': typeof DashboardRoute
   '/documentos': typeof DocumentosRoute
@@ -121,6 +129,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/advertencias': typeof AdvertenciasRoute
   '/colaboradores': typeof ColaboradoresRouteWithChildren
   '/configuracoes': typeof ConfiguracoesRoute
   '/dashboard': typeof DashboardRoute
@@ -138,6 +147,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/advertencias'
     | '/colaboradores'
     | '/configuracoes'
     | '/dashboard'
@@ -153,6 +163,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/advertencias'
     | '/configuracoes'
     | '/dashboard'
     | '/documentos'
@@ -167,6 +178,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/advertencias'
     | '/colaboradores'
     | '/configuracoes'
     | '/dashboard'
@@ -183,6 +195,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdvertenciasRoute: typeof AdvertenciasRoute
   ColaboradoresRoute: typeof ColaboradoresRouteWithChildren
   ConfiguracoesRoute: typeof ConfiguracoesRoute
   DashboardRoute: typeof DashboardRoute
@@ -201,6 +214,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/advertencias': {
+      id: '/advertencias'
+      path: '/advertencias'
+      fullPath: '/advertencias'
+      preLoaderRoute: typeof AdvertenciasRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/colaboradores': {
@@ -308,6 +328,7 @@ const ColaboradoresRouteWithChildren = ColaboradoresRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdvertenciasRoute: AdvertenciasRoute,
   ColaboradoresRoute: ColaboradoresRouteWithChildren,
   ConfiguracoesRoute: ConfiguracoesRoute,
   DashboardRoute: DashboardRoute,

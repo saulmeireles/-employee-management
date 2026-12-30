@@ -5,6 +5,7 @@ import {
   HardHat,
   FileText,
   GraduationCap,
+  Megaphone,
   Palmtree,
   BarChart3,
   Settings,
@@ -37,6 +38,10 @@ function Inicio() {
     queryKey: ["colaboradorTreinamentosTodos"],
     queryFn: () => client.colaboradorTreinamento.listarTodos(),
   });
+  const { data: advertenciasTodas } = useQuery({
+    queryKey: ["advertenciasTodas"],
+    queryFn: () => client.advertencia.listarTodas(),
+  });
   const { data: feriasTodas } = useQuery({
     queryKey: ["feriasTodas"],
     queryFn: () => client.ferias.listarTodas(),
@@ -59,7 +64,7 @@ function Inicio() {
           Boa tarde, {nomeUsuario} 👋
         </h1>
         <p className="mt-1 text-sm text-slate-500">
-          7 módulos disponíveis para você — os mesmos atalhos do menu lateral.
+          8 módulos disponíveis para você — os mesmos atalhos do menu lateral.
         </p>
       </div>
 
@@ -128,6 +133,16 @@ function Inicio() {
             unidade="registros"
             para="/treinamentos"
             atalhos={[{ label: "Lista de treinamentos", para: "/treinamentos" }]}
+          />
+          <ModuloCard
+            titulo="Advertências / Orientações"
+            icone={Megaphone}
+            contagem={advertenciasTodas?.length ?? 0}
+            unidade="registros"
+            para="/advertencias"
+            atalhos={[
+              { label: "Lista de advertências", para: "/advertencias" },
+            ]}
           />
           <ModuloCard
             titulo="Férias"
