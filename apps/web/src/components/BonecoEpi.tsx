@@ -1,3 +1,14 @@
+import {
+  HardHat,
+  Glasses,
+  Hand,
+  Footprints,
+  Shield,
+  Ear,
+  Wind,
+  Shirt,
+} from "lucide-react";
+
 export type StatusCategoria =
   | "ok"
   | "vencendo"
@@ -19,6 +30,10 @@ interface Props {
   statusPorHotspot: Partial<Record<CategoriaHotspot, StatusCategoria>>;
   hotspotSelecionado: CategoriaHotspot | null;
   onSelecionarHotspot: (hotspot: CategoriaHotspot) => void;
+  /** Caminho da imagem do perfil (ex.: "/ppe-fem.png"). Se ausente, mostra só os cards. */
+  imagem?: string;
+  /** Texto alternativo da imagem (ex.: nome do colaborador). */
+  imagemAlt?: string;
 }
 
 const cores: Record<StatusCategoria, string> = {
@@ -26,134 +41,117 @@ const cores: Record<StatusCategoria, string> = {
   vencendo: "#eab308",
   vencido: "#dc2626",
   ausente: "#f87171",
-  sem_dado: "#cbd5e1",
+  sem_dado: "#94a3b8",
 };
 
-interface HotspotDef {
+const badgeStatus: Record<StatusCategoria, string> = {
+  ok: "bg-green-100 text-green-700",
+  vencendo: "bg-yellow-100 text-yellow-700",
+  vencido: "bg-red-100 text-red-700",
+  ausente: "bg-red-50 text-red-600",
+  sem_dado: "bg-slate-100 text-slate-600",
+};
+
+const labelStatus: Record<StatusCategoria, string> = {
+  ok: "Em dia",
+  vencendo: "Vence em breve",
+  vencido: "Vencido",
+  ausente: "Ausente",
+  sem_dado: "Sem item",
+};
+
+const categoriasCards: {
   id: CategoriaHotspot;
-  x: number;
-  y: number;
   label: string;
-  titulo: string;
-  lado: "esquerda" | "direita";
-  labelY: number;
-}
-
-// Boneco centrado em x = 160 (viewBox 320x430)
-const hotspots: HotspotDef[] = [
-  { id: "cabeca", x: 160, y: 34, label: "Capacete", titulo: "Cabeça (capacete)", lado: "direita", labelY: 26 },
-  { id: "olhos", x: 146, y: 62, label: "Óculos", titulo: "Olhos (óculos)", lado: "esquerda", labelY: 62 },
-  { id: "auditivo", x: 174, y: 62, label: "Protetor", titulo: "Auditivo (protetor)", lado: "direita", labelY: 62 },
-  { id: "respiratorio", x: 160, y: 84, label: "Máscara", titulo: "Respiratório (máscara)", lado: "esquerda", labelY: 92 },
-  { id: "corpo", x: 160, y: 150, label: "Colete", titulo: "Tronco (colete)", lado: "direita", labelY: 150 },
-  { id: "fardamento", x: 160, y: 190, label: "Fardamento", titulo: "Fardamento (camisa/calça)", lado: "esquerda", labelY: 190 },
-  { id: "maos", x: 98, y: 210, label: "Luvas", titulo: "Mãos (luvas)", lado: "esquerda", labelY: 238 },
-  { id: "pes", x: 140, y: 384, label: "Botas", titulo: "Pés (botas)", lado: "direita", labelY: 384 },
+  icon: typeof HardHat;
+}[] = [
+  { id: "cabeca", label: "Cabeça", icon: HardHat },
+  { id: "olhos", label: "Olhos", icon: Glasses },
+  { id: "auditivo", label: "Auditivo", icon: Ear },
+  { id: "respiratorio", label: "Respiratório", icon: Wind },
+  { id: "corpo", label: "Tronco", icon: Shield },
+  { id: "fardamento", label: "Fardamento", icon: Shirt },
+  { id: "maos", label: "Mãos", icon: Hand },
+  { id: "pes", label: "Pés", icon: Footprints },
 ];
-
-const LABEL_X_ESQ = 8;
-const LABEL_X_DIR = 312;
 
 export function BonecoEpi({
   statusPorHotspot,
   hotspotSelecionado,
   onSelecionarHotspot,
+  imagem,
+  imagemAlt,
 }: Props) {
   return (
-    <div className="flex flex-col items-center">
-      <svg
-        viewBox="0 0 320 430"
-        className="h-[420px] w-auto"
-        role="img"
-        aria-label="Mapa de EPIs do colaborador"
-      >
-        {/* Silhueta (centro x = 160) */}
-        <ellipse cx="160" cy="60" rx="34" ry="38" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="2" />
-        <rect x="150" y="94" width="20" height="14" fill="#e2e8f0" />
-        <path
-          d="M128 108 Q160 96 192 108 L196 236 Q160 248 124 236 Z"
-          fill="#e2e8f0"
-          stroke="#94a3b8"
-          strokeWidth="2"
-        />
-        <rect x="90" y="112" width="28" height="128" rx="14" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="2" />
-        <rect x="202" y="112" width="28" height="128" rx="14" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="2" />
-        <circle cx="104" cy="250" r="12" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="2" />
-        <circle cx="216" cy="250" r="12" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="2" />
-        <rect x="132" y="244" width="24" height="144" rx="12" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="2" />
-        <rect x="164" y="244" width="24" height="144" rx="12" fill="#e2e8f0" stroke="#94a3b8" strokeWidth="2" />
-        <rect x="126" y="386" width="36" height="18" rx="9" fill="#cbd5e1" stroke="#94a3b8" strokeWidth="2" />
-        <rect x="158" y="386" width="36" height="18" rx="9" fill="#cbd5e1" stroke="#94a3b8" strokeWidth="2" />
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[300px_1fr]">
+      {/* Imagem do perfil (sem pontos sobrepostos) */}
+      {imagem && (
+        <div className="flex flex-col items-center">
+          <div className="relative h-[440px] w-full max-w-[300px]">
+            <img
+              src={imagem}
+              alt={imagemAlt ?? "Trabalhador com EPIs"}
+              className="h-full w-full object-contain"
+            />
+          </div>
+          <p className="mt-2 text-center text-[11px] text-slate-400">
+            Imagem ilustrativa do perfil (gênero × setor)
+          </p>
+        </div>
+      )}
 
-        {/* Leader lines e rótulos */}
-        {hotspots.map((h) => {
-          const status = statusPorHotspot[h.id] ?? "sem_dado";
-          const selecionado = hotspotSelecionado === h.id;
-          const labelX = h.lado === "esquerda" ? LABEL_X_ESQ : LABEL_X_DIR;
-          const textoAncora = h.lado === "esquerda" ? "start" : "end";
-          const linhaX = h.lado === "esquerda" ? h.x - 14 : h.x + 14;
-
-          return (
-            <g key={h.id}>
-              <line
-                x1={linhaX}
-                y1={h.y}
-                x2={labelX}
-                y2={h.labelY}
-                stroke={cores[status]}
-                strokeWidth={1.5}
-                strokeDasharray="3 3"
-                opacity={0.7}
-              />
-              <text
-                x={h.lado === "esquerda" ? labelX + 2 : labelX - 2}
-                y={h.labelY + 4}
-                textAnchor={textoAncora}
-                fontSize="10"
-                fontWeight={selecionado ? 700 : 500}
-                fill={selecionado ? "#0f172a" : "#334155"}
-                style={{ pointerEvents: "none", userSelect: "none" }}
+      {/* Quadro de status por categoria */}
+      <div className="space-y-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {categoriasCards.map((c) => {
+            const status = statusPorHotspot[c.id] ?? "sem_dado";
+            const selecionado = hotspotSelecionado === c.id;
+            const Icon = c.icon;
+            return (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => onSelecionarHotspot(c.id)}
+                className={`flex flex-col items-start gap-2 rounded-xl border p-3 text-left transition-colors ${
+                  selecionado
+                    ? "border-blue-500 bg-blue-50"
+                    : "border-slate-200 bg-white hover:bg-slate-50"
+                }`}
               >
-                {h.label}
-              </text>
-            </g>
-          );
-        })}
+                <div className="flex items-center gap-2">
+                  <Icon size={18} className="text-slate-500" />
+                  <span className="text-sm font-semibold text-slate-800">
+                    {c.label}
+                  </span>
+                </div>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${badgeStatus[status]}`}
+                >
+                  {labelStatus[status]}
+                </span>
+              </button>
+            );
+          })}
+        </div>
 
-        {/* Hotspots clicáveis */}
-        {hotspots.map((h) => {
-          const status = statusPorHotspot[h.id] ?? "sem_dado";
-          const selecionado = hotspotSelecionado === h.id;
-          return (
-            <g
-              key={`ponto-${h.id}`}
-              onClick={() => onSelecionarHotspot(h.id)}
-              style={{ cursor: "pointer" }}
-            >
-              {selecionado && (
-                <circle cx={h.x} cy={h.y} r={15} fill={cores[status]} opacity={0.25} />
-              )}
-              <circle
-                cx={h.x}
-                cy={h.y}
-                r={selecionado ? 10 : 8}
-                fill={cores[status]}
-                stroke={selecionado ? "#0f172a" : "white"}
-                strokeWidth={selecionado ? 3 : 2}
-              />
-              <title>{h.titulo}</title>
-            </g>
-          );
-        })}
-      </svg>
-
-      {/* Legenda */}
-      <div className="mt-3 flex flex-wrap justify-center gap-3 text-xs text-slate-600">
-        <Legenda cor={cores.ok} texto="Em dia" />
-        <Legenda cor={cores.vencendo} texto="Vence em breve" />
-        <Legenda cor={cores.vencido} texto="Vencido" />
-        <Legenda cor={cores.ausente} texto="Ausente" />
-        <Legenda cor={cores.sem_dado} texto="Sem item" />
+        {/* Legenda melhorada */}
+        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3">
+          <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+            Legenda
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Legenda cor={cores.ok} texto="Em dia" />
+            <Legenda cor={cores.vencendo} texto="Vence em breve" />
+            <Legenda cor={cores.vencido} texto="Vencido" />
+            <Legenda cor={cores.ausente} texto="Ausente" />
+            <Legenda cor={cores.sem_dado} texto="Sem item" />
+          </div>
+          <p className="mt-2 text-[11px] text-slate-500">
+            <strong>Ausente</strong> = item obrigatório do setor ainda não
+            entregue. <strong>Sem item</strong> = não há obrigatoriedade nem
+            entrega para a categoria.
+          </p>
+        </div>
       </div>
     </div>
   );
@@ -161,9 +159,9 @@ export function BonecoEpi({
 
 function Legenda({ cor, texto }: { cor: string; texto: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5">
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-2 py-1 text-xs text-slate-700">
       <span
-        className="inline-block h-3 w-3 rounded-full"
+        className="inline-block h-2.5 w-2.5 rounded-full"
         style={{ backgroundColor: cor }}
       />
       {texto}

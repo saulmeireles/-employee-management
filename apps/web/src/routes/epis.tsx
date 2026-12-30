@@ -136,12 +136,32 @@ function EpisPage() {
     queryFn: () => client.colaborador.listar(),
   });
 
+  const { data: setores } = useQuery({
+    queryKey: ["setores"],
+    queryFn: () => client.setor.listar(),
+  });
+
   const { data: itens } = useQuery({
     queryKey: ["itens"],
     queryFn: () => client.item.listar(),
   });
 
   const colaboradorSel = colaboradores?.find((c) => c.id === colaboradorMapaId);
+
+  const setorSel = setores?.find((s) => s.id === colaboradorSel?.setorId);
+  const ehOperacao = (setorSel?.nome ?? "").toLowerCase().includes("opera");
+
+  const imagemPerfil = (() => {
+    if (!colaboradorSel) return undefined;
+    if (ehOperacao) {
+      return colaboradorSel.genero === "feminino"
+        ? "/ppe-fem.png"
+        : "/boneco-3d.png";
+    }
+    return colaboradorSel.genero === "feminino"
+      ? "/ppe-adm-fem.png"
+      : "/ppe-adm-mas.png";
+  })();
 
   const { data: requisitosSetor } = useQuery({
     queryKey: ["requisitos", colaboradorSel?.setorId],
@@ -291,53 +311,59 @@ function EpisPage() {
               Selecione um colaborador para visualizar o mapa de EPIs.
             </p>
           ) : (
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-[340px_1fr]">
+            <div className="space-y-5">
               <BonecoEpi
                 statusPorHotspot={statusPorHotspot}
                 hotspotSelecionado={hotspotSel}
                 onSelecionarHotspot={(h) =>
                   setHotspotSel((atual) => (atual === h ? null : h))
                 }
+                imagem={imagemPerfil}
+                imagemAlt={
+                  colaboradorSel
+                    ? `${colaboradorSel.nome} (${colaboradorSel.matricula})`
+                    : undefined
+                }
               />
 
-              <div>
-                <h3 className="mb-2 text-sm font-semibold text-slate-800">
-                  {hotspotSel
-                    ? `Categoria: ${labelHotspot[hotspotSel]}`
-                    : "Clique em um ponto do boneco para ver os itens daquela categoria"}
-                </h3>
+              {hotspotSel && (
+                <div>
+                  <h3 className="mb-2 text-sm font-semibold text-slate-800">
+                    Categoria: {labelHotspot[hotspotSel]}
+                  </h3>
 
-                {hotspotSel && itensDoHotspot.length === 0 && (
-                  <p className="text-sm text-slate-500">
-                    Nenhum item desta categoria em posse.
-                  </p>
-                )}
-
-                {hotspotSel && itensDoHotspot.length > 0 && (
-                  <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200">
-                    {itensDoHotspot.map((e) => {
-                      const st = classificarCa(e.caValidade);
-                      const bd = badgeCa[st];
-                      return (
-                        <li
-                          key={e.id}
-                          className="flex items-center justify-between gap-3 px-3 py-2 text-sm"
-                        >
-                          <span className="font-medium text-slate-800">
-                            {e.itemNome}
-                          </span>
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-xs font-medium ${bd.classe}`}
+                  {itensDoHotspot.length === 0 ? (
+                    <p className="text-sm text-slate-500">
+                      Nenhum item desta categoria em posse.
+                    </p>
+                  ) : (
+                    <ul className="divide-y divide-slate-200 rounded-lg border border-slate-200">
+                      {itensDoHotspot.map((e) => {
+                        const st = classificarCa(e.caValidade);
+                        const bd = badgeCa[st];
+                        return (
+                          <li
+                            key={e.id}
+                            className="flex items-center justify-between gap-3 px-3 py-2 text-sm"
                           >
-                            {bd.label}
-                            {e.caValidade ? ` (${e.caValidade})` : ""}
-                          </span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </div>
+                            <span className="font-medium text-slate-800">
+                              {e.itemNome}
+                            </span>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-xs font-medium ${bd.classe}`}
+                            >
+                              {bd.label}
+                              {e.caValidade
+                                ? ` (${formatarData(e.caValidade)})`
+                                : ""}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -451,8 +477,9 @@ function EpisPage() {
                     {e.colaboradorNome}
                   </Link>{" "}
                   ({e.colaboradorMatricula}) · Qtd {e.quantidade} · Entrega{" "}
-                  Entrega {formatarData(e.dataEntrega)}
-                  {e.dataDevolucao && ` · Devolução ${formatarData(e.dataDevolucao)}`}
+                  {formatarData(e.dataEntrega)}
+                  {e.dataDevolucao &&
+                    ` · Devolução ${formatarData(e.dataDevolucao)}`}
                 </p>
               </div>
 

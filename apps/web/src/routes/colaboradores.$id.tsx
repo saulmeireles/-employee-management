@@ -447,6 +447,8 @@ function DetalheColaborador() {
               cargos={cargos ?? []}
               setores={setores ?? []}
               unidades={unidades ?? []}
+              setorAtual={colaborador.setorId}
+              unidadeAtual={colaborador.unidadeId}
               temAsoDemissional={temAsoDemissional}
               onSucesso={() => {
                 invalidar();
@@ -1113,7 +1115,6 @@ function DetalheColaborador() {
                     </p>
                   )}
 
-                  {/* Ações de status */}
                   <div className="ml-7 mt-2 flex flex-wrap gap-1">
                     {f.status === "programada" && (
                       <>
@@ -2672,6 +2673,8 @@ function FormularioAcao({
   cargos,
   setores,
   unidades,
+  setorAtual,
+  unidadeAtual,
   temAsoDemissional,
   onSucesso,
   onCancelar,
@@ -2681,6 +2684,8 @@ function FormularioAcao({
   cargos: { id: string; nome: string }[];
   setores: { id: string; nome: string }[];
   unidades: { id: string; nome: string }[];
+  setorAtual?: string;
+  unidadeAtual?: string;
   temAsoDemissional?: boolean;
   onSucesso: () => void;
   onCancelar: () => void;
@@ -2688,8 +2693,8 @@ function FormularioAcao({
   const [data, setData] = useState(new Date().toISOString().split("T")[0]);
   const [motivo, setMotivo] = useState("");
   const [cargoId, setCargoId] = useState("");
-  const [setorId, setSetorId] = useState("");
-  const [unidadeId, setUnidadeId] = useState("");
+  const [setorId, setSetorId] = useState(setorAtual ?? "");
+  const [unidadeId, setUnidadeId] = useState(unidadeAtual ?? "");
 
   const mutation = useMutation({
     mutationFn: async () => {
@@ -2710,6 +2715,8 @@ function FormularioAcao({
           return client.colaborador.mudarCargo({
             id: colaboradorId,
             cargoId,
+            setorId: setorId || undefined,
+            unidadeId: unidadeId || undefined,
             data,
             motivo,
           });
@@ -2763,24 +2770,62 @@ function FormularioAcao({
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {acao === "mudarCargo" && (
-          <div className="flex flex-col gap-1 sm:col-span-2">
-            <label className="text-xs font-medium text-slate-600">
-              Novo cargo
-            </label>
-            <select
-              value={cargoId}
-              onChange={(e) => setCargoId(e.target.value)}
-              required
-              className={inputClass}
-            >
-              <option value="">Selecione</option>
-              {cargos.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.nome}
-                </option>
-              ))}
-            </select>
-          </div>
+          <>
+            <div className="flex flex-col gap-1 sm:col-span-2">
+              <label className="text-xs font-medium text-slate-600">
+                Novo cargo
+              </label>
+              <select
+                value={cargoId}
+                onChange={(e) => setCargoId(e.target.value)}
+                required
+                className={inputClass}
+              >
+                <option value="">Selecione</option>
+                {cargos.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nome}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <label className="text-xs font-medium text-slate-600">
+                Novo setor
+              </label>
+              <select
+                value={setorId}
+                onChange={(e) => setSetorId(e.target.value)}
+                className={inputClass}
+              >
+                <option value="">Manter setor atual</option>
+                {setores.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.nome}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <label className="text-xs font-medium text-slate-600">
+                Nova unidade (opcional)
+              </label>
+              <select
+                value={unidadeId}
+                onChange={(e) => setUnidadeId(e.target.value)}
+                className={inputClass}
+              >
+                <option value="">Manter unidade atual</option>
+                {unidades.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.nome}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </>
         )}
 
         {acao === "transferir" && (

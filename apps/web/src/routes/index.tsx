@@ -18,7 +18,6 @@ import {
 import { AlertTriangle } from "lucide-react";
 import { client } from "../lib/rpc";
 
-
 export const Route = createFileRoute("/")({
   component: Dashboard,
 });
@@ -60,6 +59,9 @@ function classificarCa(
 }
 
 function Dashboard() {
+  // ✅ Todos os hooks no topo — inclusive o useSession — antes de qualquer return condicional.
+  const { data: session } = authClient.useSession();
+
   const { data: colaboradores, isLoading } = useQuery({
     queryKey: ["colaboradores"],
     queryFn: () => client.colaborador.listar(),
@@ -255,7 +257,6 @@ function Dashboard() {
     { label: "Canceladas", valor: feriasCanceladas, cor: "border-t-red-500" },
   ];
 
-  const { data: session } = authClient.useSession();
   const nomeUsuario = session?.user?.name ?? "Usuário";
   const papelUsuario = (session?.user as { role?: string } | undefined)?.role;
   const labelPapel: Record<string, string> = {
@@ -272,17 +273,18 @@ function Dashboard() {
 
   return (
     <div className="space-y-6">
-    <div className="flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">
-          Olá, {nomeUsuario} 👋
-        </h1>
-        <p className="text-sm text-slate-500 capitalize">
-          {dataHoje}
-          {papelUsuario ? ` · ${labelPapel[papelUsuario] ?? papelUsuario}` : ""}
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">
+            Olá, {nomeUsuario} 👋
+          </h1>
+          <p className="text-sm text-slate-500 capitalize">
+            {dataHoje}
+            {papelUsuario ? ` · ${labelPapel[papelUsuario] ?? papelUsuario}` : ""}
+          </p>
+        </div>
       </div>
-    </div>
+
       {/* Alertas */}
       {caVencidos > 0 && (
         <div className="flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">

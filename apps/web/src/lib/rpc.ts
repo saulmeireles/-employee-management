@@ -80,7 +80,7 @@ export interface AppRouter {
     excluir: (input: { id: string }) => Promise<{ sucesso: boolean }>;
     afastar: (input: { id: string; data: string; motivo: string }) => Promise<Colaborador>;
     retornar: (input: { id: string; data: string; motivo?: string }) => Promise<Colaborador>;
-    mudarCargo: (input: { id: string; cargoId: string; data: string; motivo?: string }) => Promise<Colaborador>;
+    mudarCargo: (input: {  id: string;  cargoId: string;  setorId?: string;  unidadeId?: string;  data: string;  motivo?: string;}) => Promise<Colaborador>;
     transferir: (input: { id: string; unidadeId: string; setorId: string; data: string; motivo?: string }) => Promise<Colaborador>;
     demitir: (input: { id: string; data: string; motivo: string }) => Promise<Colaborador>;
   };

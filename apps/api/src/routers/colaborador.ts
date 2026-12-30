@@ -264,6 +264,8 @@ export const mudarCargo = os
     z.object({
       id: z.string(),
       cargoId: z.string(),
+      setorId: z.string().optional(),
+      unidadeId: z.string().optional(),
       data: z.string(),
       motivo: z.string().optional(),
     })
@@ -280,15 +282,41 @@ export const mudarCargo = os
     const cargoNovo = db.select().from(cargos).where(eq(cargos.id, input.cargoId)).get();
     if (!cargoNovo) throw erroRequisicaoInvalida("Cargo informado não existe");
 
+    const setorAnterior = db.select().from(setores).where(eq(setores.id, c.setorId)).get();
+    let setorNovo = setorAnterior;
+    if (input.setorId) {
+      setorNovo = db.select().from(setores).where(eq(setores.id, input.setorId)).get();
+      if (!setorNovo) throw erroRequisicaoInvalida("Setor informado não existe");
+    }
+
+    const unidadeAnterior = db.select().from(unidades).where(eq(unidades.id, c.unidadeId)).get();
+    let unidadeNova = unidadeAnterior;
+    if (input.unidadeId) {
+      unidadeNova = db.select().from(unidades).where(eq(unidades.id, input.unidadeId)).get();
+      if (!unidadeNova) throw erroRequisicaoInvalida("Unidade informada não existe");
+    }
+
     const detalhes = JSON.stringify({
       cargoAnteriorId: c.cargoId,
       cargoAnteriorNome: cargoAnterior?.nome ?? "—",
       cargoNovoId: input.cargoId,
       cargoNovoNome: cargoNovo.nome,
+      setorAnteriorId: c.setorId,
+      setorAnteriorNome: setorAnterior?.nome ?? "—",
+      setorNovoId: input.setorId ?? c.setorId,
+      setorNovoNome: setorNovo?.nome ?? "—",
+      unidadeAnteriorId: c.unidadeId,
+      unidadeAnteriorNome: unidadeAnterior?.nome ?? "—",
+      unidadeNovaId: input.unidadeId ?? c.unidadeId,
+      unidadeNovaNome: unidadeNova?.nome ?? "—",
     });
 
     db.update(colaboradores)
-      .set({ cargoId: input.cargoId })
+      .set({
+        cargoId: input.cargoId,
+        setorId: input.setorId ?? c.setorId,
+        unidadeId: input.unidadeId ?? c.unidadeId,
+      })
       .where(eq(colaboradores.id, input.id))
       .run();
 
